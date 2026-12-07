@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f1113" />
+    <meta
+      name="description"
+      content="Dutch Learning Lab — a gamified A1–A2 Dutch learning workspace with visual and contextual exercises, spaced repetition and real progress tracking."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Dutch Learning Lab</title>
+    <script>
+      // Apply the stored theme before first paint to avoid a flash of the wrong theme.
+      (function () {
+        try {
+          var raw = localStorage.getItem('dll:v1:state');
+          var theme = raw ? JSON.parse(raw).settings.theme : 'system';
+          var dark =
+            theme === 'dark' ||
+            ((theme === 'system' || !theme) &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', !!dark);
+        } catch (e) {
+          /* first visit or corrupted storage — keep the default theme */
+        }
+      })();
+    </script>
+  </head>
+  <body class="h-full">
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+# Put this next to your Caddyfile and replace the domain.
+# Caddy gets HTTPS automatically; the app itself speaks plain HTTP on 8080.
+dutch.example.com {
+	encode zstd gzip
+
+	# Long cache for hashed assets, short cache for the shell.
+	@immutable path /assets/*
+	header @immutable Cache-Control "public, immutable, max-age=31536000"
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:8080
+}

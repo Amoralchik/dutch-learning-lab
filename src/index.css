@@ -1,0 +1,274 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  color-scheme: light;
+
+  --bg: #f6f5f2;
+  --bg-tint: #efeee9;
+  --surface: #ffffff;
+  --surface-2: #faf9f7;
+  --surface-3: #f1efea;
+  --line: #e5e2db;
+  --line-strong: #d6d2c8;
+  --ink: #1b1a17;
+  --ink-soft: #45423c;
+  --muted: #6f6a61;
+  --faint: #7d766c;
+
+  --brand: #e2620a;
+  --brand-strong: #b64a05;
+  --brand-soft: #fdf0e3;
+  --brand-ink: #ffffff;
+
+  --teal: #0f766e;
+  --teal-soft: #e2f3f1;
+  --blue: #1d4ed8;
+  --blue-soft: #e8eefc;
+  --ok: #15803d;
+  --ok-soft: #e6f5ea;
+  --warn: #b45309;
+  --warn-soft: #fdf3e1;
+  --danger: #c0392b;
+  --danger-soft: #fdecea;
+  --violet: #6d28d9;
+  --violet-soft: #f0e9fd;
+
+  --shadow-soft: 0 1px 2px rgb(24 20 12 / 0.04), 0 8px 24px -12px rgb(24 20 12 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(24 20 12 / 0.05), 0 18px 40px -20px rgb(24 20 12 / 0.28);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: #101214;
+  --bg-tint: #0b0d0f;
+  --surface: #181b1e;
+  --surface-2: #1d2125;
+  --surface-3: #24292e;
+  --line: #2b3136;
+  --line-strong: #3a4148;
+  --ink: #f3f1ec;
+  --ink-soft: #d7d4cd;
+  --muted: #a2a9ae;
+  --faint: #8d959b;
+
+  --brand: #fb8a3c;
+  --brand-strong: #ffa869;
+  --brand-soft: #2a1c11;
+  --brand-ink: #1a1207;
+
+  --teal: #38d3c0;
+  --teal-soft: #102b28;
+  --blue: #7ea6ff;
+  --blue-soft: #141d31;
+  --ok: #5ad07f;
+  --ok-soft: #112419;
+  --warn: #f2b455;
+  --warn-soft: #2a2113;
+  --danger: #ff8a7a;
+  --danger-soft: #2c1714;
+  --violet: #b79aff;
+  --violet-soft: #1e1830;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -16px rgb(0 0 0 / 0.8);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 22px 50px -24px rgb(0 0 0 / 0.9);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-tint: var(--bg-tint);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+
+  --font-sans:
+    'Inter var', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, monospace;
+
+  --shadow-soft: var(--shadow-soft);
+  --shadow-lift: var(--shadow-lift);
+
+  --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-fade: fade 0.28s ease-out both;
+  --animate-slide-in: slide-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes progress-glow {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 28%, transparent);
+  }
+
+  input,
+  textarea,
+  button,
+  select {
+    font: inherit;
+  }
+
+  /* Keep layouts stable when a dialog locks scrolling. */
+  body[data-scroll-lock='true'] {
+    overflow: hidden;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .surface-shadow {
+    box-shadow: var(--shadow-soft);
+  }
+  .surface-shadow-lg {
+    box-shadow: var(--shadow-lift);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .grid-lines {
+    background-image:
+      linear-gradient(to right, color-mix(in oklab, var(--line) 70%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--line) 70%, transparent) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .thin-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}

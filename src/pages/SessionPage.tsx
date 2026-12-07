@@ -1,0 +1,357 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  Info,
+  Sparkles,
+  Target,
+  Volume2,
+} from 'lucide-react';
+import {
+  nextExercise,
+  setSessionAssistance,
+  submitAnswer,
+  updateAnswer,
+  useAppState,
+} from '../lib/store';
+import { assistanceLevels, assistanceMeta, type SessionState } from '../lib/progress';
+import { gameForKind } from '../content/games';
+import { grammarTitle } from '../content';
+import { cn } from '../lib/utils';
+import { Badge, Button, IconButton, ProgressBar } from '../components/ui/primitives';
+import { Segmented } from '../components/ui/Segmented';
+import { WordIllustration, IllustrationSequence } from '../components/vocab/WordIllustration';
+import { AnswerArea } from '../components/session/AnswerArea';
+import { HintPanel } from '../components/session/HintPanel';
+import { FeedbackPanel } from '../components/session/FeedbackPanel';
+import { ExplanationModal } from '../components/session/ExplanationModal';
+import { FamilyTree } from '../components/session/FamilyTree';
+import { AudioButton, VoiceNotice } from '../components/ui/AudioButton';
+import { SessionResults } from './SessionResults';
+import { playFeedbackSound, stopSpeaking } from '../lib/audio';
+
+export function SessionPage() {
+  const state = useAppState();
+  const session = state.session;
+
+  if (!session) return <Navigate to="/learn" replace />;
+  if (session.finishedAt) return <SessionResults session={session} />;
+  return <SessionRunner session={session} />;
+}
+
+function useSessionPoints(session: SessionState): number {
+  const state = useAppState();
+  const ids = new Set(
+    session.items
+      .map((item) => item.state.eventId)
+      .filter((id): id is string => Boolean(id)),
+  );
+  return state.events
+    .filter((event) => ids.has(event.id))
+    .reduce((sum, event) => sum + event.points, 0);
+}
+
+function SessionRunner({ session }: { session: SessionState }) {
+  const navigate = useNavigate();
+  const state = useAppState();
+  const [explanationOpen, setExplanationOpen] = useState(false);
+  const lastStatus = useRef<string>('unanswered');
+
+  const entry = session.items[session.index];
+  const item = entry?.state;
+  const exercise = session.exercises[session.index];
+  const game = gameForKind(session.kind);
+  const points = useSessionPoints(session);
+  const isLast = session.index === session.items.length - 1;
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    stopSpeaking();
+    lastStatus.current = 'unanswered';
+  }, [session.index]);
+
+  useEffect(() => {
+    if (!state.settings.soundEffects) {
+      lastStatus.current = item?.status ?? 'unanswered';
+      return;
+    }
+    if (!item) return;
+    if (item.status !== lastStatus.current) {
+      if (item.status === 'correct') playFeedbackSound('correct');
+      if (item.status === 'incorrect') playFeedbackSound('incorrect');
+      lastStatus.current = item.status;
+    }
+  }, [item, state.settings.soundEffects]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (!exercise || !item || item.submitted) return;
+      const mode = exercise.answer.mode;
+      if (mode === 'choice') {
+        if (/^[1-9]$/.test(event.key)) {
+          const index = Number(event.key) - 1;
+          if (index < exercise.answer.options.length) updateAnswer({ choice: index });
+        }
+        if (event.key === 'Enter' && item.choice !== null) {
+          event.preventDefault();
+          submitAnswer();
+        }
+      }
+      if (mode === 'tokens' && event.key === 'Enter' && item.tokens.length > 0) {
+        event.preventDefault();
+        submitAnswer();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [exercise, item]);
+
+  if (!item || !exercise) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+        <p className="text-sm text-muted">This session has no exercises left.</p>
+        <Button className="mt-4" onClick={() => navigate('/learn')}>
+          Back to Learn
+        </Button>
+      </div>
+    );
+  }
+
+  const mode = exercise.answer.mode;
+  const canSubmit =
+    !item.submitted &&
+    !item.revealed &&
+    ((mode === 'choice' && item.choice !== null) ||
+      (mode === 'tokens' && item.tokens.length > 0) ||
+      ((mode === 'text' || mode === 'free') && item.input.trim().length > 0));
+
+  const currentLevel = session.assistance;
+  const explanationUnlocked = currentLevel >= 2 || item.submitted;
+  const correctSoFar = session.items.filter((entry) => entry.state.status === 'correct').length;
+
+  return (
+    <div className="min-h-full bg-bg">
+      <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-2.5">
+          <Link
+            to="/learn"
+            className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium text-muted transition-colors hover:text-ink"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Exit
+          </Link>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="truncate font-medium text-ink-soft">{session.title}</span>
+              <span className="shrink-0 tabular-nums text-faint">
+                {session.index + 1} / {session.items.length}
+              </span>
+            </div>
+            <ProgressBar
+              value={session.index + (item.submitted ? 1 : 0)}
+              max={session.items.length}
+              className="mt-1.5 h-1.5"
+              label="Session progress"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink tabular-nums sm:inline-flex">
+              {points} pts
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-muted">
+              <Check className="h-3 w-3 text-ok" />
+              {correctSoFar}
+            </span>
+          </div>
+        </div>
+
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2 px-4 pb-2.5">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-faint">
+            Assistance
+          </span>
+          <Segmented
+            label="Assistance level"
+            size="sm"
+            value={session.assistance}
+            onChange={(value) => setSessionAssistance(value)}
+            options={assistanceLevels.map((level) => ({
+              value: level.id,
+              label: `${level.id} · ${level.short}`,
+              hint: `${level.description} Max ${level.ceiling} points.`,
+            }))}
+          />
+          <span className="text-[11px] text-faint">No help: 100 pts</span>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-3xl px-4 py-5 pb-24 sm:py-7">
+        <div className="rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-6 animate-rise">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone="brand">{game?.title ?? session.kind}</Badge>
+              {exercise.topicId ? (
+                <Link to={`/grammar/${exercise.topicId}`}>
+                  <Badge tone="blue">
+                    <BookOpen className="h-3 w-3" /> {grammarTitle(exercise.topicId)}
+                  </Badge>
+                </Link>
+              ) : null}
+              {exercise.questionLanguage !== 'none' ? (
+                <Badge tone="neutral">
+                  {exercise.questionLanguage === 'nl' ? 'Nederlands' : 'English'}
+                </Badge>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-1">
+              <IconButton
+                label={
+                  explanationUnlocked
+                    ? 'Why this answer?'
+                    : 'Switch to guided learning to open explanations before answering'
+                }
+                disabled={!explanationUnlocked}
+                onClick={() => setExplanationOpen(true)}
+                className={cn(!explanationUnlocked && 'cursor-not-allowed opacity-45')}
+              >
+                <Info className="h-4 w-4" />
+              </IconButton>
+            </div>
+          </div>
+
+          <h1 className="mt-3 text-[15px] font-semibold leading-relaxed text-ink">
+            {exercise.prompt}
+          </h1>
+
+          {exercise.kind === 'listening' && exercise.audio ? (
+            <div className="mt-4 rounded-2xl border border-line bg-surface-2 p-5 text-center">
+              <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft text-brand">
+                <Volume2 className="h-6 w-6" />
+              </div>
+              <AudioButton
+                text={exercise.audio.text}
+                label="Play Dutch audio"
+                variant="soft"
+                size="md"
+                autoPlay={state.settings.autoPlayAudio}
+                className="mx-auto"
+              />
+              <p className="mt-2 text-[11px] text-faint">
+                Replay as often as you need — playing the audio does not cost points.
+              </p>
+              <VoiceNotice className="mt-3 text-left" />
+            </div>
+          ) : null}
+
+          {exercise.kind === 'family' ? (
+            <div className="mt-4">
+              <FamilyTree
+                question={exercise.question}
+                answer={exercise.answer.mode === 'text' ? exercise.answer.display : undefined}
+                revealed={item.submitted}
+              />
+            </div>
+          ) : null}
+
+          {exercise.sequence?.length ? (
+            <div className="mt-4">
+              <IllustrationSequence items={exercise.sequence} />
+            </div>
+          ) : exercise.illustration && exercise.kind !== 'family' ? (
+            <div
+              className={cn(
+                'mx-auto mt-4',
+                exercise.kind === 'article' ? 'max-w-[190px]' : 'max-w-md',
+              )}
+            >
+              <WordIllustration
+                glyph={exercise.illustration.glyph}
+                palette={exercise.illustration.palette}
+                size="hero"
+                caption={exercise.prompt}
+              />
+            </div>
+          ) : null}
+
+          {exercise.question ? (
+            <p
+              lang={exercise.questionLanguage === 'nl' ? 'nl' : undefined}
+              className={cn(
+                'mt-4 text-pretty text-[17px] leading-relaxed text-ink',
+                exercise.kind === 'sentence' || exercise.kind === 'translation'
+                  ? 'font-medium'
+                  : '',
+              )}
+            >
+              {exercise.question}
+            </p>
+          ) : null}
+
+          {exercise.hints.context &&
+          exercise.kind !== 'visual' &&
+          exercise.kind !== 'listening' &&
+          exercise.kind !== 'situation' ? (
+            <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{exercise.hints.context}</p>
+          ) : null}
+
+          <div className="mt-4">
+            <AnswerArea exercise={exercise} item={item} assistance={currentLevel} />
+          </div>
+
+          {!item.submitted ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] text-faint">
+                {mode === 'choice'
+                  ? 'Press 1–4 to choose · Enter to check'
+                  : mode === 'tokens'
+                    ? 'Build the sentence, then check'
+                    : 'Enter to check · no penalty for mistakes'}
+              </p>
+              <Button size="lg" onClick={() => submitAnswer()} disabled={!canSubmit} data-testid="submit-answer">
+                Check answer <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : null}
+
+          <HintPanel exercise={exercise} item={item} level={currentLevel} />
+
+          {item.submitted ? (
+            <FeedbackPanel
+              exercise={exercise}
+              item={item}
+              isLast={isLast}
+              onNext={() => nextExercise()}
+            />
+          ) : null}
+
+          {item.attempts > 0 && !item.submitted ? (
+            <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-warn">
+              <Target className="h-3 w-3" /> Retry — this exercise no longer earns points, but it will
+              update your practice schedule.
+            </p>
+          ) : null}
+        </div>
+
+        <div className="mt-3 flex items-center justify-between px-1 text-[11px] text-faint">
+          <span className="inline-flex items-center gap-1">
+            <Sparkles className="h-3 w-3" /> {session.items.length - session.index - 1} left
+          </span>
+          <span>{assistanceMeta(currentLevel).description.split('.')[0]}.</span>
+        </div>
+      </main>
+
+      <ExplanationModal
+        exercise={exercise}
+        open={explanationOpen}
+        onClose={() => setExplanationOpen(false)}
+      />
+    </div>
+  );
+}
