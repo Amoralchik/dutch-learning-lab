@@ -1,80 +1,99 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/700.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------------------------------------------------------------- tokens */
+/*
+ * Brand: amochi.dev. Paper / ink with an acid-lime accent, square corners,
+ * hard offset shadows, Archivo for display and JetBrains Mono for labels.
+ * `--acid` is the fill colour (buttons, highlights, badges): always with ink
+ * text on top. `--brand` is the readable accent for text, strokes and rules:
+ * deep olive on paper, the acid itself on the dark theme.
+ */
 :root {
   color-scheme: light;
 
-  --bg: #f6f5f2;
-  --bg-tint: #efeee9;
+  --bg: #f4f4f1;
+  --bg-tint: #ebebe6;
   --surface: #ffffff;
-  --surface-2: #faf9f7;
-  --surface-3: #f1efea;
-  --line: #e5e2db;
-  --line-strong: #d6d2c8;
-  --ink: #1b1a17;
-  --ink-soft: #45423c;
-  --muted: #6f6a61;
-  --faint: #7d766c;
+  --surface-2: #f4f4f1;
+  --surface-3: #e7e7e2;
+  --line: #d9d9d4;
+  --line-strong: #0c0c0e;
+  --ink: #0c0c0e;
+  --ink-soft: #3a3a40;
+  --muted: #5f5f67;
+  --faint: #6b6b73;
 
-  --brand: #e2620a;
-  --brand-strong: #b64a05;
-  --brand-soft: #fdf0e3;
-  --brand-ink: #ffffff;
+  --acid: #c8ec2c;
+  --acid-strong: #b8dc1c;
+  --on-acid: #0c0c0e;
 
-  --teal: #0f766e;
-  --teal-soft: #e2f3f1;
-  --blue: #1d4ed8;
-  --blue-soft: #e8eefc;
-  --ok: #15803d;
-  --ok-soft: #e6f5ea;
-  --warn: #b45309;
-  --warn-soft: #fdf3e1;
-  --danger: #c0392b;
-  --danger-soft: #fdecea;
-  --violet: #6d28d9;
-  --violet-soft: #f0e9fd;
+  --brand: #4d5e00;
+  --brand-strong: #3a4700;
+  --brand-soft: #eef8c6;
+  --brand-ink: #0c0c0e;
 
-  --shadow-soft: 0 1px 2px rgb(24 20 12 / 0.04), 0 8px 24px -12px rgb(24 20 12 / 0.14);
-  --shadow-lift: 0 2px 4px rgb(24 20 12 / 0.05), 0 18px 40px -20px rgb(24 20 12 / 0.28);
+  --teal: #00766c;
+  --teal-soft: #dff3f0;
+  --blue: #2340c8;
+  --blue-soft: #e6ebfd;
+  --ok: #2f7a12;
+  --ok-soft: #e8f5d8;
+  --warn: #a14e00;
+  --warn-soft: #fff0d8;
+  --danger: #cf2a1d;
+  --danger-soft: #fde8e5;
+  --violet: #a3216a;
+  --violet-soft: #fbe6f1;
+
+  --shadow-soft: none;
+  --shadow-lift: 4px 4px 0 0 var(--ink);
 }
 
 .dark {
   color-scheme: dark;
 
-  --bg: #101214;
-  --bg-tint: #0b0d0f;
-  --surface: #181b1e;
-  --surface-2: #1d2125;
-  --surface-3: #24292e;
-  --line: #2b3136;
-  --line-strong: #3a4148;
-  --ink: #f3f1ec;
-  --ink-soft: #d7d4cd;
-  --muted: #a2a9ae;
-  --faint: #8d959b;
+  --bg: #0d0d10;
+  --bg-tint: #09090b;
+  --surface: #141418;
+  --surface-2: #1a1a1f;
+  --surface-3: #222228;
+  --line: #2a2a31;
+  --line-strong: #f0f0ea;
+  --ink: #f0f0ea;
+  --ink-soft: #cfcfd6;
+  --muted: #a3a3ac;
+  --faint: #8b8b94;
 
-  --brand: #fb8a3c;
-  --brand-strong: #ffa869;
-  --brand-soft: #2a1c11;
-  --brand-ink: #1a1207;
+  --acid: #c8ec2c;
+  --acid-strong: #d6f552;
+  --on-acid: #0c0c0e;
 
-  --teal: #38d3c0;
-  --teal-soft: #102b28;
-  --blue: #7ea6ff;
-  --blue-soft: #141d31;
-  --ok: #5ad07f;
-  --ok-soft: #112419;
-  --warn: #f2b455;
-  --warn-soft: #2a2113;
-  --danger: #ff8a7a;
-  --danger-soft: #2c1714;
-  --violet: #b79aff;
-  --violet-soft: #1e1830;
+  --brand: #c8ec2c;
+  --brand-strong: #d6f552;
+  --brand-soft: #1d220d;
+  --brand-ink: #0c0c0e;
 
-  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -16px rgb(0 0 0 / 0.8);
-  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 22px 50px -24px rgb(0 0 0 / 0.9);
+  --teal: #3fd6c2;
+  --teal-soft: #0f2623;
+  --blue: #8aa2ff;
+  --blue-soft: #151b33;
+  --ok: #c8ec2c;
+  --ok-soft: #1d220d;
+  --warn: #f5b13d;
+  --warn-soft: #2a2010;
+  --danger: #ff6a5a;
+  --danger-soft: #2d1411;
+  --violet: #ff7ac0;
+  --violet-soft: #2c1322;
+
+  --shadow-soft: none;
+  --shadow-lift: 4px 4px 0 0 var(--acid);
 }
 
 @theme inline {
@@ -90,6 +109,9 @@
   --color-muted: var(--muted);
   --color-faint: var(--faint);
 
+  --color-acid: var(--acid);
+  --color-acid-strong: var(--acid-strong);
+  --color-on-acid: var(--on-acid);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
@@ -107,10 +129,19 @@
   --color-violet: var(--violet);
   --color-violet-soft: var(--violet-soft);
 
-  --font-sans:
-    'Inter var', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, monospace;
+  --font-sans: 'Archivo Variable', 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
+
+  /* Square everything, like the brand. Circles use rounded-full explicitly. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 
   --shadow-soft: var(--shadow-soft);
   --shadow-lift: var(--shadow-lift);
@@ -192,7 +223,7 @@
   h2,
   h3,
   h4 {
-    letter-spacing: -0.018em;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
@@ -201,13 +232,14 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
-    border-radius: 4px;
+    box-shadow: 0 0 0 4px var(--acid);
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--brand) 28%, transparent);
+    background: var(--acid);
+    color: var(--on-acid);
   }
 
   input,
@@ -247,6 +279,58 @@
       linear-gradient(to right, color-mix(in oklab, var(--line) 70%, transparent) 1px, transparent 1px),
       linear-gradient(to bottom, color-mix(in oklab, var(--line) 70%, transparent) 1px, transparent 1px);
     background-size: 32px 32px;
+  }
+
+  /* Display type: heavy, slightly condensed Archivo, as on amochi.dev. */
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-stretch: 96%;
+    letter-spacing: -0.045em;
+    line-height: 0.9;
+  }
+
+  /* Monospace index labels: "01 / VOCABULARY". */
+  .label-mono {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .checker {
+    background-image: conic-gradient(
+      var(--acid) 25%,
+      transparent 0 50%,
+      var(--acid) 0 75%,
+      transparent 0
+    );
+    background-size: 12px 12px;
+  }
+
+  /* Ink checker strip for acid blocks. */
+  .checker-ink {
+    background-image: conic-gradient(
+      var(--on-acid) 25%,
+      transparent 0 50%,
+      var(--on-acid) 0 75%,
+      transparent 0
+    );
+    background-size: 12px 12px;
+  }
+
+  .hazard {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--ink) 0 8px,
+      transparent 8px 16px
+    );
+  }
+
+  .dots {
+    background-image: radial-gradient(circle, var(--line) 1.2px, transparent 1.6px);
+    background-size: 14px 14px;
   }
 
   .thin-scrollbar {

@@ -22,7 +22,7 @@ import { assistanceLevels, assistanceMeta, type SessionState } from '../lib/prog
 import { gameForKind } from '../content/games';
 import { grammarTitle } from '../content';
 import { cn } from '../lib/utils';
-import { Badge, Button, IconButton, ProgressBar } from '../components/ui/primitives';
+import { Badge, Button, IconButton } from '../components/ui/primitives';
 import { Segmented } from '../components/ui/Segmented';
 import { WordIllustration, IllustrationSequence } from '../components/vocab/WordIllustration';
 import { AnswerArea } from '../components/session/AnswerArea';
@@ -146,35 +146,53 @@ function SessionRunner({ session }: { session: SessionState }) {
 
   return (
     <div className="min-h-full bg-bg">
-      <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b-2 border-ink bg-bg/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-2.5">
           <Link
             to="/learn"
-            className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium text-muted transition-colors hover:text-ink"
+            className="inline-flex items-center gap-1 border-2 border-ink px-2 py-1 font-mono text-[11px] font-bold uppercase text-ink transition-colors hover:bg-ink hover:text-bg"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Exit
           </Link>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="truncate font-medium text-ink-soft">{session.title}</span>
+            <div className="label-mono flex items-center justify-between gap-2">
+              <span className="truncate text-ink">{session.title}</span>
               <span className="shrink-0 tabular-nums text-faint">
-                {session.index + 1} / {session.items.length}
+                {String(session.index + 1).padStart(2, '0')} / {String(session.items.length).padStart(2, '0')}
               </span>
             </div>
-            <ProgressBar
-              value={session.index + (item.submitted ? 1 : 0)}
-              max={session.items.length}
-              className="mt-1.5 h-1.5"
-              label="Session progress"
-            />
+            <div
+              className="mt-1.5 flex h-2.5 gap-0.5"
+              role="progressbar"
+              aria-label="Session progress"
+              aria-valuemin={0}
+              aria-valuemax={session.items.length}
+              aria-valuenow={session.index + (item.submitted ? 1 : 0)}
+            >
+              {session.items.map((entry, position) => (
+                <span
+                  key={entry.exerciseId + position}
+                  className={cn(
+                    'flex-1 border border-ink/25',
+                    entry.state.status === 'correct'
+                      ? 'border-ink bg-acid'
+                      : entry.state.status === 'incorrect'
+                        ? 'border-danger bg-danger'
+                        : position === session.index
+                          ? 'border-ink bg-ink/30'
+                          : 'bg-surface-3',
+                  )}
+                />
+              ))}
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink tabular-nums sm:inline-flex">
+            <span className="hidden border-2 border-ink bg-acid px-2.5 py-1 font-mono text-[11px] font-bold text-on-acid tabular-nums sm:inline-flex">
               {points} pts
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-muted">
+            <span className="inline-flex items-center gap-1 border-2 border-ink bg-surface px-2.5 py-1 font-mono text-[11px] font-bold text-ink">
               <Check className="h-3 w-3 text-ok" />
               {correctSoFar}
             </span>
@@ -182,9 +200,7 @@ function SessionRunner({ session }: { session: SessionState }) {
         </div>
 
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2 px-4 pb-2.5">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-faint">
-            Assistance
-          </span>
+          <span className="label-mono text-faint">Assistance</span>
           <Segmented
             label="Assistance level"
             size="sm"
@@ -196,7 +212,7 @@ function SessionRunner({ session }: { session: SessionState }) {
               hint: `${level.description} Max ${level.ceiling} points.`,
             }))}
           />
-          <span className="text-[11px] text-faint">No help: 100 pts</span>
+          <span className="font-mono text-[11px] text-faint">No help = 100 pts</span>
         </div>
       </header>
 
@@ -240,7 +256,7 @@ function SessionRunner({ session }: { session: SessionState }) {
             </div>
           </div>
 
-          <h1 className="mt-3 text-[15px] font-semibold leading-relaxed text-ink">
+          <h1 className="font-display mt-4 text-[26px] uppercase text-ink sm:text-[30px]">
             {exercise.prompt}
           </h1>
 
@@ -298,7 +314,7 @@ function SessionRunner({ session }: { session: SessionState }) {
             <p
               lang={exercise.questionLanguage === 'nl' ? 'nl' : undefined}
               className={cn(
-                'mt-4 text-pretty text-[17px] leading-relaxed text-ink',
+                'mt-4 text-pretty text-[21px] leading-snug text-ink',
                 exercise.kind === 'sentence' || exercise.kind === 'translation'
                   ? 'font-medium'
                   : '',

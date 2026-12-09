@@ -109,7 +109,7 @@ export function HintPanel({
             variant="ghost"
             size="sm"
             onClick={() => revealAnswer()}
-            className="text-faint hover:text-danger"
+            className="text-faint! hover:text-danger!"
           >
             <Eye className="h-3.5 w-3.5" /> Reveal answer (0 pts)
           </Button>
@@ -136,7 +136,7 @@ export function HintPanel({
                     setOpen((current) => ({ ...current, [entry.id]: !isOpen }));
                   }}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                    'inline-flex items-center gap-1 rounded-none border px-2.5 py-1 text-[11px] font-medium transition-colors',
                     isOpen
                       ? 'border-brand/40 bg-brand-soft text-brand'
                       : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',

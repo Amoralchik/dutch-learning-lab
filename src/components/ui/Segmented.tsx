@@ -45,7 +45,7 @@ export function Segmented<T extends string | number>({
       role="radiogroup"
       aria-label={label}
       className={cn(
-        'inline-flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface-2 p-1',
+        'inline-flex flex-wrap items-center gap-0.5 border-2 border-ink bg-surface p-0.5',
         className,
       )}
       onKeyDown={(event) => {
@@ -72,11 +72,11 @@ export function Segmented<T extends string | number>({
             title={option.hint}
             onClick={() => onChange(option.value)}
             className={cn(
-              'rounded-lg font-medium transition-all disabled:opacity-50',
-              size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-[13px]',
+              'font-mono uppercase tracking-[0.03em] transition-colors disabled:opacity-50',
+              size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-[12px]',
               selected
-                ? 'bg-surface text-ink shadow-soft'
-                : 'text-muted hover:text-ink',
+                ? 'bg-ink font-bold text-bg'
+                : 'text-muted hover:bg-surface-3 hover:text-ink',
             )}
           >
             {option.label}
@@ -114,17 +114,17 @@ export function Toggle({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
-          'relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors',
-          checked ? 'border-brand bg-brand' : 'border-line-strong bg-surface-3',
+          'relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center border-2 border-ink transition-colors',
+          checked ? 'bg-acid' : 'bg-surface-3',
           disabled && 'opacity-50',
         )}
       >
         <span
           className={cn(
-            'inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform dark:bg-ink',
-            checked ? 'translate-x-[22px]' : 'translate-x-[3px]',
+            'inline-block transform transition-transform',
+            checked ? 'translate-x-[21px] bg-on-acid' : 'translate-x-[2px] bg-ink',
           )}
-          style={{ height: 18, width: 18 }}
+          style={{ height: 16, width: 16 }}
         />
       </button>
     </div>

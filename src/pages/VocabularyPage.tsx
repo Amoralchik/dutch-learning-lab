@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, CheckSquare, Play, Search, SlidersHorizontal, Square, Star, X } from 'lucide-react';
 import type { CategoryId } from '../content/types';
@@ -29,6 +29,30 @@ export function VocabularyPage() {
     categories.some((entry) => entry.id === initialCategory) ? initialCategory : 'all',
   );
   const [showFilters, setShowFilters] = useState(false);
+  const categoryRowRef = useRef<HTMLDivElement>(null);
+
+  // On phones the category row scrolls sideways: keep the active chip in view
+  // (e.g. when arriving from a word page with ?category=…).
+  useEffect(() => {
+    let cancelled = false;
+    const reveal = () => {
+      if (cancelled) return;
+      const row = categoryRowRef.current;
+      const active = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!row || !active || row.scrollWidth <= row.clientWidth) return;
+      // Scroll only the row (scrollIntoView would also scroll the page).
+      const left = active.offsetLeft - row.offsetLeft;
+      const right = left + active.offsetWidth;
+      if (left < row.scrollLeft) row.scrollLeft = left - 4;
+      else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth + 4;
+    };
+    reveal();
+    // Chip widths change once the web fonts load; measure again then.
+    void document.fonts?.ready.then(reveal);
+    return () => {
+      cancelled = true;
+    };
+  }, [category]);
   const [starredOnly, setStarredOnly] = useState(params.get('starred') === '1');
   const navigate = useNavigate();
   const starredSet = useMemo(() => new Set(state.starred), [state.starred]);
@@ -113,7 +137,7 @@ export function VocabularyPage() {
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
           <input
@@ -135,12 +159,12 @@ export function VocabularyPage() {
             </button>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             aria-pressed={selecting}
             onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
-            className={cn('gap-2', selecting && 'border-brand/40 bg-brand-soft text-brand')}
+            className={cn('gap-2', selecting && 'bg-acid! text-on-acid!')}
             data-testid="select-words"
           >
             <CheckSquare className="h-4 w-4" />
@@ -150,7 +174,7 @@ export function VocabularyPage() {
             variant="secondary"
             aria-pressed={starredOnly}
             onClick={() => setStarredOnly((value) => !value)}
-            className={cn('gap-2', starredOnly && 'border-warn/40 bg-warn-soft text-warn')}
+            className={cn('gap-2', starredOnly && 'bg-acid! text-on-acid!')}
             title={state.starred.length ? undefined : 'Star words from their cards to collect them here'}
           >
             <Star className={cn('h-4 w-4', starredOnly && 'fill-current')} />
@@ -173,14 +197,23 @@ export function VocabularyPage() {
         </div>
       </div>
 
-      <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      {/* Phones: one swipeable row with a visible scrollbar. Wider screens: wrap, so every
+          category is reachable with a mouse. */}
+      <div
+        ref={categoryRowRef}
+        role="group"
+        aria-label="Filter by category"
+        data-testid="category-row"
+        className="thin-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-2 sm:flex-wrap sm:overflow-visible sm:pb-1"
+      >
         <button
           type="button"
+          aria-pressed={category === 'all'}
           onClick={() => setCategoryAndParams('all')}
           className={cn(
-            'shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors',
+            'shrink-0 border px-3 py-1.5 font-mono text-[11.5px] transition-colors',
             category === 'all'
-              ? 'border-brand/40 bg-brand-soft text-brand'
+              ? 'border-ink bg-acid font-bold text-on-acid'
               : 'border-line bg-surface text-muted hover:text-ink',
           )}
         >
@@ -190,11 +223,12 @@ export function VocabularyPage() {
           <button
             key={entry.id}
             type="button"
+            aria-pressed={category === entry.id}
             onClick={() => setCategoryAndParams(entry.id)}
             className={cn(
-              'shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors',
+              'shrink-0 border px-3 py-1.5 font-mono text-[11.5px] transition-colors',
               category === entry.id
-                ? 'border-brand/40 bg-brand-soft text-brand'
+                ? 'border-ink bg-acid font-bold text-on-acid'
                 : 'border-line bg-surface text-muted hover:text-ink',
             )}
           >

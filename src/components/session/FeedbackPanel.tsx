@@ -77,12 +77,12 @@ export function FeedbackPanel({
       <div
         role="status"
         aria-live="polite"
-        className="mt-4 rounded-xl border border-warn/40 bg-warn-soft p-4 animate-rise"
+        className="mt-4 border-2 border-warn bg-warn-soft p-4 animate-rise"
       >
         <div className="flex items-start gap-2.5">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">This one needs a second look</p>
+            <p className="font-display text-[22px] uppercase text-ink">This one needs a second look</p>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">
               Your answer is close to the reference, but not identical. Dutch often accepts more than
               one phrasing — you decide whether your sentence is valid.
@@ -130,8 +130,8 @@ export function FeedbackPanel({
       role="status"
       aria-live="polite"
       className={cn(
-        'mt-4 rounded-xl border p-4 animate-rise',
-        correct ? 'border-ok/40 bg-ok-soft' : 'border-danger/35 bg-danger-soft',
+        'mt-4 border-2 p-4 animate-rise',
+        correct ? 'border-ok bg-ok-soft' : 'border-danger bg-danger-soft',
       )}
     >
       <div className="flex items-start gap-2.5">
@@ -142,7 +142,7 @@ export function FeedbackPanel({
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-ink">
+            <p className="font-display text-[22px] uppercase text-ink">
               {correct
                 ? points === 100
                   ? 'Correct — from memory'
@@ -153,7 +153,7 @@ export function FeedbackPanel({
             </p>
             <span
               className={cn(
-                'rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                'rounded-none border px-2 py-0.5 text-[11px] font-semibold tabular-nums',
                 points > 0
                   ? 'border-ok/30 bg-surface text-ok'
                   : 'border-line bg-surface text-muted',

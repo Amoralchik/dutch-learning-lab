@@ -170,7 +170,7 @@ export function SessionResults({ session }: { session: SessionState }) {
                 <div key={`${answer.exerciseId}-${index}`} className="flex gap-3 px-4 py-3">
                   <span
                     className={cn(
-                      'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold text-white',
+                      'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-none text-[10px] font-bold text-white',
                       answer.correct ? 'bg-ok' : 'bg-danger',
                     )}
                     aria-hidden

@@ -157,11 +157,11 @@ export function ReviewPage() {
               const count = distribution.find((row) => row.status === status)?.count ?? 0;
               return (
                 <div key={status} className="flex items-center gap-2">
-                  <span className={`h-2 w-2 rounded-full ${meta.dot}`} aria-hidden />
+                  <span className={`h-2 w-2 rounded-none ${meta.dot}`} aria-hidden />
                   <span className="w-20 text-[11px] text-muted">{meta.label}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-none bg-surface-3">
                     <div
-                      className={`h-full rounded-full ${meta.dot}`}
+                      className={`h-full rounded-none ${meta.dot}`}
                       style={{ width: `${cards.length ? (count / cards.length) * 100 : 0}%` }}
                     />
                   </div>
@@ -353,7 +353,7 @@ export function ReviewPage() {
                   },
                 ].map((step, index) => (
                   <li key={step.title} className="flex gap-2.5">
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-surface-3 text-[10px] font-semibold text-muted">
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-none bg-surface-3 text-[10px] font-semibold text-muted">
                       {index + 1}
                     </span>
                     <div>

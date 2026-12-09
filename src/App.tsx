@@ -24,7 +24,7 @@ function PageFallback() {
   return (
     <div className="grid min-h-[40vh] place-items-center">
       <div className="flex items-center gap-2 text-sm text-muted">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-brand" /> Loading statistics…
+        <span className="h-2 w-2 animate-pulse bg-acid" /> Loading statistics…
       </div>
     </div>
   );

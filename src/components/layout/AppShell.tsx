@@ -53,18 +53,15 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
     <div className="flex items-center gap-2.5">
       <span
         aria-hidden
-        className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-[#d97706] text-[15px] font-black text-white shadow-soft"
+        className="font-display grid h-10 w-10 place-items-center bg-acid pt-0.5 text-[19px] text-on-acid"
       >
         NL
       </span>
       {compact ? null : (
-        <span className="leading-tight">
-          <span className="block text-[13px] font-semibold tracking-tight text-ink">
-            Dutch Learning Lab
-          </span>
-          <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
-            A1 → A2
-          </span>
+        <span className="font-display block text-[15px] uppercase leading-[0.95] tracking-[-0.03em] text-ink">
+          Dutch
+          <br />
+          Learning.lab
         </span>
       )}
     </div>
@@ -73,11 +70,19 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
 
 function navLinkClass(active: boolean, compact = false): string {
   return cn(
-    'group flex items-center gap-2.5 rounded-xl font-medium transition-colors',
-    compact ? 'px-3 py-2 text-sm' : 'px-3 py-2 text-[13.5px]',
+    'group flex items-center gap-2.5 font-mono transition-colors',
+    compact ? 'px-3 py-2.5 text-[13px]' : 'px-3 py-2 text-[12.5px]',
     active
-      ? 'bg-brand-soft text-brand'
-      : 'text-muted hover:bg-surface-2 hover:text-ink',
+      ? 'bg-acid font-bold text-on-acid'
+      : 'text-muted hover:bg-surface-3 hover:text-ink',
+  );
+}
+
+function NavIndex({ index }: { index: number }) {
+  return (
+    <span aria-hidden className="w-5 shrink-0 text-[11px] tabular-nums opacity-60">
+      {String(index + 1).padStart(2, '0')}
+    </span>
   );
 }
 
@@ -90,12 +95,12 @@ function DailyGoalCard() {
   const done = today.exercises >= goal;
 
   return (
-    <div className="rounded-xl border border-line bg-surface-2 p-3">
+    <div className="border-2 border-ink bg-surface p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">
+        <span className="label-mono flex items-center gap-1.5 text-faint">
           <Target className="h-3.5 w-3.5" /> Daily goal
         </span>
-        <span className="text-[11px] font-semibold text-ink tabular-nums">
+        <span className="font-mono text-[12px] font-bold text-ink tabular-nums">
           {today.exercises}/{goal}
         </span>
       </div>
@@ -106,7 +111,7 @@ function DailyGoalCard() {
         tone={done ? 'ok' : 'brand'}
         label="Daily goal progress"
       />
-      <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted">
+      <div className="mt-2.5 flex items-center justify-between font-mono text-[11px] text-muted">
         <span className="inline-flex items-center gap-1">
           <Flame className={cn('h-3.5 w-3.5', streak > 0 ? 'text-brand' : 'text-faint')} />
           {streak} day{streak === 1 ? '' : 's'}
@@ -129,7 +134,7 @@ function ThemeSwitcher() {
         const next = themeOrder[(index + 1) % themeOrder.length] ?? 'system';
         updateSettings({ theme: next });
       }}
-      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+      className="flex w-full items-center gap-2 px-2 py-1.5 font-mono text-[11.5px] text-muted transition-colors hover:bg-surface-3 hover:text-ink"
       aria-label={`Theme: ${meta.label}. Switch theme`}
     >
       <Icon className="h-3.5 w-3.5" />
@@ -153,18 +158,18 @@ export function AppShell() {
     <div className="min-h-full bg-bg">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-ink"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-acid focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-ink"
       >
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-4 py-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r-2 border-ink bg-surface px-4 py-5 lg:flex">
         <div className="px-1">
           <BrandMark />
         </div>
 
         <nav aria-label="Main navigation" className="mt-7 flex flex-col gap-0.5">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -173,10 +178,11 @@ export function AppShell() {
                 end={item.end}
                 className={({ isActive }) => navLinkClass(isActive)}
               >
+                <NavIndex index={index} />
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="flex-1">{item.label}</span>
                 {item.to === '/review' && due > 0 ? (
-                  <span className="rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-brand-ink tabular-nums">
+                  <span className="border border-current px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums">
                     {due}
                   </span>
                 ) : null}
@@ -189,7 +195,7 @@ export function AppShell() {
           <DailyGoalCard />
           <div className="px-1">
             <ThemeSwitcher />
-            <p className="mt-2 px-2 text-[10px] leading-relaxed text-faint">
+            <p className="mt-2 px-2 font-mono text-[10px] uppercase leading-relaxed tracking-wider text-faint">
               Level {state.profile.level} · saved on this device
             </p>
           </div>
@@ -197,17 +203,17 @@ export function AppShell() {
       </aside>
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-bg/85 px-4 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b-2 border-ink bg-bg/90 px-4 backdrop-blur-md lg:hidden">
           <BrandMark />
           <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-ink">
+            <span className="inline-flex items-center gap-1 border-2 border-ink bg-surface px-2.5 py-1 font-mono text-xs font-bold text-ink">
               <Flame className={cn('h-3.5 w-3.5', streak > 0 ? 'text-brand' : 'text-faint')} />
               {streak}
             </span>
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-muted"
+              className="grid h-9 w-9 place-items-center border-2 border-ink bg-surface text-ink"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
@@ -225,7 +231,7 @@ export function AppShell() {
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-ink bg-surface/95 backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto flex max-w-md items-stretch justify-between px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5">
           {mobileItems.map((item) => {
@@ -237,8 +243,10 @@ export function AppShell() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'flex flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-medium transition-colors',
-                    isActive ? 'text-brand' : 'text-muted',
+                    'relative flex flex-1 flex-col items-center gap-1 px-1 py-1.5 font-mono text-[10px] uppercase tracking-wide transition-colors',
+                    isActive
+                      ? 'font-bold text-ink before:absolute before:inset-x-3 before:-top-1.5 before:h-1 before:bg-acid'
+                      : 'text-muted',
                   )
                 }
               >
@@ -250,7 +258,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
-            className="flex flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-medium text-muted"
+            className="flex flex-1 flex-col items-center gap-1 px-1 py-1.5 font-mono text-[10px] uppercase tracking-wide text-muted"
           >
             <Settings className="h-[18px] w-[18px]" />
             More
@@ -265,7 +273,7 @@ export function AppShell() {
         description="Every part of the lab, plus your daily goal."
       >
         <div className="space-y-1">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -274,6 +282,7 @@ export function AppShell() {
                 end={item.end}
                 className={({ isActive }) => navLinkClass(isActive, true)}
               >
+                <NavIndex index={index} />
                 <Icon className="h-4 w-4" />
                 <span className="flex-1">{item.label}</span>
                 {item.to === '/review' && due > 0 ? <Badge tone="brand">{due} due</Badge> : null}
