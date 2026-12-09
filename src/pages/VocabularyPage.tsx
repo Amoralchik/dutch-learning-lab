@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { BookOpen, CheckSquare, Play, Search, SlidersHorizontal, Square, Star, X } from 'lucide-react';
 import type { CategoryId } from '../content/types';
 import { allVocabulary, vocabularyById } from '../content';
 import { categories, categoryLabel } from '../content/categories';
@@ -11,6 +11,9 @@ import { Badge, Button, Card, EmptyState, PageHeader } from '../components/ui/pr
 import { Segmented } from '../components/ui/Segmented';
 import { WordIllustration } from '../components/vocab/WordIllustration';
 import { MasteryBadge } from '../components/vocab/MasteryBadge';
+import { StarButton } from '../components/vocab/StarButton';
+import { AddToListMenu } from '../components/vocab/AddToListMenu';
+import { launchStarredSession } from '../lib/sessions';
 
 type StatusFilter = MasteryStatus | 'all';
 type LevelFilter = 'all' | 'A1' | 'A2';
@@ -26,6 +29,25 @@ export function VocabularyPage() {
     categories.some((entry) => entry.id === initialCategory) ? initialCategory : 'all',
   );
   const [showFilters, setShowFilters] = useState(false);
+  const [starredOnly, setStarredOnly] = useState(params.get('starred') === '1');
+  const navigate = useNavigate();
+  const starredSet = useMemo(() => new Set(state.starred), [state.starred]);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const toggleSelected = (id: string) =>
+    setSelected((current) =>
+      current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id],
+    );
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected([]);
+  };
+
+  const practiseStarred = () => {
+    if (launchStarredSession()) navigate('/session');
+  };
 
   const counts = useMemo(() => {
     const map = new Map<CategoryId, number>();
@@ -38,6 +60,7 @@ export function VocabularyPage() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return allVocabulary.filter((word) => {
+      if (starredOnly && !starredSet.has(word.id)) return false;
       if (category !== 'all' && word.category !== category) return false;
       if (level !== 'all' && word.level !== level) return false;
       if (status !== 'all' && masteryOf(state.srs[word.id]) !== status) return false;
@@ -49,10 +72,11 @@ export function VocabularyPage() {
         word.lemma.toLowerCase().includes(needle)
       );
     });
-  }, [query, category, level, status, state.srs]);
+  }, [query, category, level, status, state.srs, starredOnly, starredSet]);
 
   const activeFilters =
-    (category !== 'all' ? 1 : 0) + (level !== 'all' ? 1 : 0) + (status !== 'all' ? 1 : 0);
+    (category !== 'all' ? 1 : 0) + (level !== 'all' ? 1 : 0) + (status !== 'all' ? 1 : 0) +
+    (starredOnly ? 1 : 0);
 
   const setCategoryAndParams = (next: CategoryId | 'all') => {
     setCategory(next);
@@ -66,6 +90,7 @@ export function VocabularyPage() {
     setQuery('');
     setStatus('all');
     setLevel('all');
+    setStarredOnly(false);
     setCategoryAndParams('all');
   };
 
@@ -76,9 +101,15 @@ export function VocabularyPage() {
         title="Vocabulary"
         description="Every word carries its article, plural, illustration, example sentence and its real practice history. Nothing here is decorative."
         actions={
-          <Badge tone="neutral" className="px-2.5 py-1">
-            {allVocabulary.length} entries
-          </Badge>
+          state.starred.length ? (
+            <Button onClick={practiseStarred} data-testid="practise-starred">
+              <Play className="h-4 w-4" /> Practise starred ({state.starred.length})
+            </Button>
+          ) : (
+            <Badge tone="neutral" className="px-2.5 py-1">
+              {allVocabulary.length} entries
+            </Badge>
+          )
         }
       />
 
@@ -105,6 +136,26 @@ export function VocabularyPage() {
           ) : null}
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            aria-pressed={selecting}
+            onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+            className={cn('gap-2', selecting && 'border-brand/40 bg-brand-soft text-brand')}
+            data-testid="select-words"
+          >
+            <CheckSquare className="h-4 w-4" />
+            {selecting ? 'Done' : 'Select'}
+          </Button>
+          <Button
+            variant="secondary"
+            aria-pressed={starredOnly}
+            onClick={() => setStarredOnly((value) => !value)}
+            className={cn('gap-2', starredOnly && 'border-warn/40 bg-warn-soft text-warn')}
+            title={state.starred.length ? undefined : 'Star words from their cards to collect them here'}
+          >
+            <Star className={cn('h-4 w-4', starredOnly && 'fill-current')} />
+            Starred · {state.starred.length}
+          </Button>
           <Button
             variant="secondary"
             onClick={() => setShowFilters((value) => !value)}
@@ -202,7 +253,7 @@ export function VocabularyPage() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Search className="h-5 w-5" />}
-          title="No words match these filters"
+          title={starredOnly && !state.starred.length ? 'No starred words yet' : 'No words match these filters'}
           description="Try a shorter search, another category, or reset the filters. The library grows by editing the content files, not the UI."
           action={
             <Button variant="secondary" onClick={clearFilters}>
@@ -215,11 +266,22 @@ export function VocabularyPage() {
           {filtered.map((word) => {
             const card = state.srs[word.id];
             const status = masteryOf(card);
+            const isSelected = selected.includes(word.id);
             return (
+              <div key={word.id} className="relative">
               <Link
-                key={word.id}
                 to={`/vocabulary/${word.id}`}
-                className="group flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift"
+                onClick={(event) => {
+                  if (!selecting) return;
+                  event.preventDefault();
+                  toggleSelected(word.id);
+                }}
+                aria-pressed={selecting ? isSelected : undefined}
+                data-testid="word-card"
+                className={cn(
+                  selecting && isSelected && 'border-brand! bg-brand-soft! ring-2 ring-brand/20',
+                  'group flex h-full items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift',
+                )}
               >
                 <WordIllustration
                   glyph={word.illustration.glyph}
@@ -245,10 +307,66 @@ export function VocabularyPage() {
                   </div>
                 </div>
               </Link>
+              {selecting ? (
+                <span className="pointer-events-none absolute bottom-3 right-3 text-brand" aria-hidden>
+                  {isSelected ? <CheckSquare className="h-5 w-5" /> : <Square className="h-5 w-5 text-faint" />}
+                </span>
+              ) : (
+              <StarButton
+                wordId={word.id}
+                word={word.dutch}
+                className={cn(
+                  'absolute bottom-3 right-3',
+                  !starredSet.has(word.id) && 'border-transparent bg-transparent',
+                )}
+              />
+              )}
+              </div>
             );
           })}
         </div>
       )}
+
+      {selecting ? (
+        <div className="sticky bottom-20 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface/95 px-3 py-2 shadow-lift backdrop-blur lg:bottom-4">
+          <span className="px-1 text-[13px] font-medium text-ink tabular-nums">
+            {selected.length} selected
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setSelected((current) => [...new Set([...current, ...filtered.map((word) => word.id)])])}
+          >
+            Select all shown ({filtered.length})
+          </Button>
+          {selected.length ? (
+            <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
+              Clear
+            </Button>
+          ) : null}
+          <AddToListMenu
+            wordIds={selected}
+            variant="primary"
+            direction="up"
+            align="right"
+            label={`Add ${selected.length || ''} to list`.replace('  ', ' ')}
+            onAdded={(listName) => {
+              setNotice(`Added ${selected.length} word${selected.length === 1 ? '' : 's'} to “${listName}”.`);
+              stopSelecting();
+            }}
+          />
+        </div>
+      ) : notice ? (
+        <div className="sticky bottom-20 z-20 mx-auto flex w-fit items-center gap-3 rounded-2xl border border-ok/30 bg-ok-soft px-4 py-2 text-[13px] text-ink shadow-lift lg:bottom-4" role="status">
+          {notice}
+          <Link to="/lists" className="font-medium text-brand hover:underline">
+            Open word lists
+          </Link>
+          <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)} className="text-faint hover:text-ink">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
 
       <div className="flex items-center justify-center gap-2 pt-2 text-[11px] text-faint">
         <BookOpen className="h-3.5 w-3.5" />

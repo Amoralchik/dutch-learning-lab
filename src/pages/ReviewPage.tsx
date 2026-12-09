@@ -10,6 +10,8 @@ import {
   Layers,
   RotateCcw,
   Sparkles,
+  Star,
+  Target,
 } from 'lucide-react';
 import { allVocabulary, grammarById, vocabularyById } from '../content';
 import { useAppState } from '../lib/store';
@@ -22,7 +24,12 @@ import {
   type SrsCard,
 } from '../lib/progress';
 import { dayKey, daysBetween, formatRelativeDays, formatShortDate } from '../lib/utils';
-import { launchReviewSession } from '../lib/sessions';
+import {
+  launchMistakeSession,
+  launchReviewSession,
+  launchStarredSession,
+  mistakeDrillExercises,
+} from '../lib/sessions';
 import { masteryDistribution } from '../lib/stats';
 import {
   Badge,
@@ -65,6 +72,16 @@ export function ReviewPage() {
       return;
     }
     navigate('/session');
+  };
+
+  // Recomputed when the answer log changes; cheap because exercise pools are cached.
+  const mistakeCount = useMemo(() => mistakeDrillExercises().length, [state.events]);
+
+  const drill = () => {
+    if (launchMistakeSession()) navigate('/session');
+  };
+  const starredDrill = () => {
+    if (launchStarredSession()) navigate('/session');
   };
 
   const vocabularyDue = due.filter((card) => card.type === 'vocab');
@@ -155,6 +172,53 @@ export function ReviewPage() {
           </div>
         </div>
       </Card>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card className="flex items-start gap-3 p-5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
+            <Target className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold text-ink">Mistake drill</h2>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
+              {mistakeCount
+                ? `${mistakeCount} exercise${mistakeCount === 1 ? '' : 's'} you have not yet solved on the first try. Get one right unaided and it leaves this list.`
+                : 'No open mistakes. Every exercise you missed has since been solved on the first try.'}
+            </p>
+            <Button
+              className="mt-3"
+              variant="secondary"
+              onClick={drill}
+              disabled={!mistakeCount}
+              data-testid="mistake-drill"
+            >
+              Drill mistakes{mistakeCount ? ` (${Math.min(mistakeCount, state.settings.sessionLength)})` : ''}
+            </Button>
+          </div>
+        </Card>
+        <Card className="flex items-start gap-3 p-5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-warn-soft text-warn">
+            <Star className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold text-ink">Starred words</h2>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
+              {state.starred.length
+                ? `${state.starred.length} word${state.starred.length === 1 ? '' : 's'} you marked for extra practice.`
+                : 'Star words in the vocabulary library to build your own practice list.'}
+            </p>
+            {state.starred.length ? (
+              <Button className="mt-3" variant="secondary" onClick={starredDrill}>
+                Practise starred
+              </Button>
+            ) : (
+              <ButtonLink className="mt-3" variant="secondary" to="/vocabulary">
+                Open vocabulary
+              </ButtonLink>
+            )}
+          </div>
+        </Card>
+      </div>
 
       {cards.length === 0 ? (
         <EmptyState

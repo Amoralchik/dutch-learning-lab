@@ -170,6 +170,22 @@ export function topMistakes(events: AttemptEvent[], limit = 8): MistakeRow[] {
   return [...groups.values()].sort((a, b) => b.count - a.count || b.lastAt - a.lastAt).slice(0, limit);
 }
 
+/**
+ * Exercises whose most recent attempt was not right on the first try: the
+ * learner has not yet shown they can do them unaided. Newest mistakes first.
+ */
+export function outstandingMistakeIds(events: AttemptEvent[]): string[] {
+  const latest = new Map<string, AttemptEvent>();
+  for (const event of events) {
+    const previous = latest.get(event.exerciseId);
+    if (!previous || event.at >= previous.at) latest.set(event.exerciseId, event);
+  }
+  return [...latest.values()]
+    .filter((event) => !event.firstTryCorrect)
+    .sort((a, b) => b.at - a.at)
+    .map((event) => event.exerciseId);
+}
+
 export interface MasteryDistributionRow {
   status: MasteryStatus;
   label: string;

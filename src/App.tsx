@@ -6,6 +6,7 @@ import { LearnPage } from './pages/LearnPage';
 import { GamePage } from './pages/GamePage';
 import { VocabularyPage } from './pages/VocabularyPage';
 import { WordDetailPage } from './pages/WordDetailPage';
+import { WordListDetailPage, WordListsPage } from './pages/WordListsPage';
 import { GrammarPage } from './pages/GrammarPage';
 import { GrammarDetailPage } from './pages/GrammarDetailPage';
 import { ReviewPage } from './pages/ReviewPage';
@@ -74,6 +75,8 @@ export function App() {
           <Route path="play/:gameId" element={<GamePage />} />
           <Route path="vocabulary" element={<VocabularyPage />} />
           <Route path="vocabulary/:wordId" element={<WordDetailPage />} />
+          <Route path="lists" element={<WordListsPage />} />
+          <Route path="lists/:listId" element={<WordListDetailPage />} />
           <Route path="grammar" element={<GrammarPage />} />
           <Route path="grammar/:topicId" element={<GrammarDetailPage />} />
           <Route path="review" element={<ReviewPage />} />

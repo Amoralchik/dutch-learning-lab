@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Check, CornerDownLeft, Delete, RotateCcw } from 'lucide-react';
 import type { Exercise } from '../../content/types';
-import type { AssistanceLevel } from '../../content/types';
 import type { SessionItemState } from '../../lib/progress';
 import { updateAnswer, submitAnswer } from '../../lib/store';
 import { cn } from '../../lib/utils';
@@ -10,11 +9,9 @@ import { Button } from '../ui/primitives';
 export function AnswerArea({
   exercise,
   item,
-  assistance,
 }: {
   exercise: Exercise;
   item: SessionItemState;
-  assistance: AssistanceLevel;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -207,8 +204,6 @@ export function AnswerArea({
     );
   }
 
-  const spec = exercise.answer;
-  const firstLetter = spec.display.replace(/^(de|het|een) /, '').charAt(0);
   return (
     <div>
       <div className="relative">
@@ -227,9 +222,7 @@ export function AnswerArea({
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="none"
-          placeholder={
-            assistance >= 2 ? `${firstLetter}…` : 'Typ je antwoord in het Nederlands'
-          }
+          placeholder="Typ je antwoord in het Nederlands"
           aria-label="Your answer in Dutch"
           data-testid="answer-input"
           className={cn(
@@ -242,11 +235,6 @@ export function AnswerArea({
           className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint"
         />
       </div>
-      {assistance >= 2 ? (
-        <p className="mt-1.5 text-[11px] text-faint">
-          Guided learning: the answer starts with “{firstLetter}”.
-        </p>
-      ) : null}
     </div>
   );
 }

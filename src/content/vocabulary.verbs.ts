@@ -651,7 +651,7 @@ export const verbsVocabulary: VocabularyItem[] = [
       english: 'to lose',
       present: {
         ik: 'verlies',
-        jij: 'verliest',
+        jij: 'verlies',
         hij: 'verliest',
         wij: 'verliezen',
         jullie: 'verliezen',

@@ -61,6 +61,16 @@ describe('validateAnswer text mode', () => {
     };
     expect(validateAnswer(withOptional, 'ga de fiets naar school').status).toBe('correct');
   });
+
+  it('handles optional words in capitalised, punctuated references', () => {
+    const withOptional = {
+      mode: 'text' as const,
+      accept: ['Ik ga met de fiets naar school.'],
+      optional: ['met'],
+      display: 'Ik ga met de fiets naar school.',
+    };
+    expect(validateAnswer(withOptional, 'ik ga de fiets naar school').status).toBe('correct');
+  });
 });
 
 describe('validateAnswer choice and tokens', () => {

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   nextExercise,
+  openExplanationPanel,
   setSessionAssistance,
   submitAnswer,
   updateAnswer,
@@ -25,7 +26,7 @@ import { Badge, Button, IconButton, ProgressBar } from '../components/ui/primiti
 import { Segmented } from '../components/ui/Segmented';
 import { WordIllustration, IllustrationSequence } from '../components/vocab/WordIllustration';
 import { AnswerArea } from '../components/session/AnswerArea';
-import { HintPanel } from '../components/session/HintPanel';
+import { HintPanel, contextShownInQuestion } from '../components/session/HintPanel';
 import { FeedbackPanel } from '../components/session/FeedbackPanel';
 import { ExplanationModal } from '../components/session/ExplanationModal';
 import { FamilyTree } from '../components/session/FamilyTree';
@@ -91,7 +92,15 @@ function SessionRunner({ session }: { session: SessionState }) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      if (!exercise || !item || item.submitted) return;
+      if (!exercise || !item) return;
+      if (item.submitted) {
+        // Enter moves on once the answer is settled (not while a review is pending).
+        if (event.key === 'Enter' && item.status !== 'review') {
+          event.preventDefault();
+          nextExercise();
+        }
+        return;
+      }
       const mode = exercise.answer.mode;
       if (mode === 'choice') {
         if (/^[1-9]$/.test(event.key)) {
@@ -195,7 +204,7 @@ function SessionRunner({ session }: { session: SessionState }) {
         <div className="rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-6 animate-rise">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="brand">{game?.title ?? session.kind}</Badge>
+              <Badge tone="brand">{gameForKind(exercise.kind)?.title ?? game?.title ?? session.kind}</Badge>
               {exercise.topicId ? (
                 <Link to={`/grammar/${exercise.topicId}`}>
                   <Badge tone="blue">
@@ -213,12 +222,17 @@ function SessionRunner({ session }: { session: SessionState }) {
             <div className="flex items-center gap-1">
               <IconButton
                 label={
-                  explanationUnlocked
-                    ? 'Why this answer?'
-                    : 'Switch to guided learning to open explanations before answering'
+                  !explanationUnlocked
+                    ? 'Switch to guided learning to open explanations before answering'
+                    : item.submitted
+                      ? 'Why this answer?'
+                      : 'Open the explanation (caps this answer at 60 pts)'
                 }
                 disabled={!explanationUnlocked}
-                onClick={() => setExplanationOpen(true)}
+                onClick={() => {
+                  if (!item.submitted) openExplanationPanel();
+                  setExplanationOpen(true);
+                }}
                 className={cn(!explanationUnlocked && 'cursor-not-allowed opacity-45')}
               >
                 <Info className="h-4 w-4" />
@@ -294,15 +308,12 @@ function SessionRunner({ session }: { session: SessionState }) {
             </p>
           ) : null}
 
-          {exercise.hints.context &&
-          exercise.kind !== 'visual' &&
-          exercise.kind !== 'listening' &&
-          exercise.kind !== 'situation' ? (
+          {contextShownInQuestion(exercise) && exercise.hints.context !== exercise.question ? (
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{exercise.hints.context}</p>
           ) : null}
 
           <div className="mt-4">
-            <AnswerArea exercise={exercise} item={item} assistance={currentLevel} />
+            <AnswerArea exercise={exercise} item={item} />
           </div>
 
           {!item.submitted ? (
@@ -312,7 +323,7 @@ function SessionRunner({ session }: { session: SessionState }) {
                   ? 'Press 1–4 to choose · Enter to check'
                   : mode === 'tokens'
                     ? 'Build the sentence, then check'
-                    : 'Enter to check · no penalty for mistakes'}
+                    : 'Enter to check · a wrong first try earns 0 pts, but you can retry'}
               </p>
               <Button size="lg" onClick={() => submitAnswer()} disabled={!canSubmit} data-testid="submit-answer">
                 Check answer <ArrowRight className="h-4 w-4" />
@@ -320,7 +331,7 @@ function SessionRunner({ session }: { session: SessionState }) {
             </div>
           ) : null}
 
-          <HintPanel exercise={exercise} item={item} level={currentLevel} />
+          <HintPanel key={exercise.id} exercise={exercise} item={item} level={currentLevel} />
 
           {item.submitted ? (
             <FeedbackPanel

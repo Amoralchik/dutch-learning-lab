@@ -29,7 +29,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to arrive',
       present: {
         ik: 'kom aan',
-        jij: 'komt aan',
+        jij: 'kom aan',
         hij: 'komt aan',
         wij: 'komen aan',
         jullie: 'komen aan',
@@ -65,7 +65,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to depart',
       present: {
         ik: 'vertrek',
-        jij: 'vertrekt',
+        jij: 'vertrek',
         hij: 'vertrekt',
         wij: 'vertrekken',
         jullie: 'vertrekken',
@@ -101,7 +101,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to go inside',
       present: {
         ik: 'ga binnen',
-        jij: 'gaat binnen',
+        jij: 'ga binnen',
         hij: 'gaat binnen',
         wij: 'gaan binnen',
         jullie: 'gaan binnen',
@@ -138,7 +138,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to go away / to leave',
       present: {
         ik: 'ga weg',
-        jij: 'gaat weg',
+        jij: 'ga weg',
         hij: 'gaat weg',
         wij: 'gaan weg',
         jullie: 'gaan weg',
@@ -175,7 +175,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to put on (clothes)',
       present: {
         ik: 'trek aan',
-        jij: 'trekt aan',
+        jij: 'trek aan',
         hij: 'trekt aan',
         wij: 'trekken aan',
         jullie: 'trekken aan',
@@ -212,7 +212,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to take off (clothes)',
       present: {
         ik: 'trek uit',
-        jij: 'trekt uit',
+        jij: 'trek uit',
         hij: 'trekt uit',
         wij: 'trekken uit',
         jullie: 'trekken uit',
@@ -248,7 +248,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to get up (out of bed)',
       present: {
         ik: 'sta op',
-        jij: 'staat op',
+        jij: 'sta op',
         hij: 'staat op',
         wij: 'staan op',
         jullie: 'staan op',
@@ -285,7 +285,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to get on (a bus, tram or train)',
       present: {
         ik: 'stap in',
-        jij: 'stapt in',
+        jij: 'stap in',
         hij: 'stapt in',
         wij: 'stappen in',
         jullie: 'stappen in',
@@ -322,7 +322,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to get off (a bus, tram or train)',
       present: {
         ik: 'stap uit',
-        jij: 'stapt uit',
+        jij: 'stap uit',
         hij: 'stapt uit',
         wij: 'stappen uit',
         jullie: 'stappen uit',
@@ -358,7 +358,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to change (trains or buses)',
       present: {
         ik: 'stap over',
-        jij: 'stapt over',
+        jij: 'stap over',
         hij: 'stapt over',
         wij: 'stappen over',
         jullie: 'stappen over',
@@ -394,7 +394,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to take along (with you)',
       present: {
         ik: 'neem mee',
-        jij: 'neemt mee',
+        jij: 'neem mee',
         hij: 'neemt mee',
         wij: 'nemen mee',
         jullie: 'nemen mee',
@@ -431,7 +431,7 @@ export const motionVocabulary: VocabularyItem[] = [
       english: 'to come back',
       present: {
         ik: 'kom terug',
-        jij: 'komt terug',
+        jij: 'kom terug',
         hij: 'komt terug',
         wij: 'komen terug',
         jullie: 'komen terug',

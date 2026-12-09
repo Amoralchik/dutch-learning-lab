@@ -1,10 +1,46 @@
 import { CheckCircle2, Info, XCircle, AlertTriangle, ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
 import type { Exercise } from '../../content/types';
 import type { SessionItemState } from '../../lib/progress';
-import { answerDisplay } from '../../lib/validation';
+import { answerDisplay, validateAnswer } from '../../lib/validation';
+import { answerDiff, type DiffPart } from '../../lib/diff';
 import { confirmReview, retryAnswer, useAppState } from '../../lib/store';
 import { Button } from '../ui/primitives';
 import { cn } from '../../lib/utils';
+
+function AnswerDiff({ parts }: { parts: DiffPart[] }) {
+  return (
+    <div className="mt-2 rounded-lg border border-line/70 bg-surface/70 px-2.5 py-2">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-faint">Where it differs</p>
+      <p lang="nl" className="mt-1 font-mono text-[14px] leading-relaxed text-ink" data-testid="answer-diff">
+        {parts.map((part, index) =>
+          part.type === 'same' ? (
+            <span key={index}>{part.text}</span>
+          ) : part.type === 'extra' ? (
+            <del
+              key={index}
+              title="You typed this, the reference does not have it"
+              className="rounded-sm bg-danger/15 px-px text-danger decoration-danger/70"
+            >
+              {part.text}
+            </del>
+          ) : (
+            <ins
+              key={index}
+              title="Missing from your answer"
+              className="rounded-sm bg-ok/15 px-px text-ok no-underline"
+            >
+              {part.text}
+            </ins>
+          ),
+        )}
+      </p>
+      <p className="mt-1 text-[10.5px] text-faint">
+        <span className="text-danger line-through">red</span> = remove ·{' '}
+        <span className="text-ok">green</span> = missing
+      </p>
+    </div>
+  );
+}
 
 export function FeedbackPanel({
   exercise,
@@ -26,6 +62,15 @@ export function FeedbackPanel({
       : exercise.answer.mode === 'tokens'
         ? item.tokens.join(' ')
         : item.input;
+  const diff =
+    item.status === 'correct' || item.revealed || !item.submitted
+      ? null
+      : answerDiff(exercise.answer, given);
+  // The validator explains some mistakes (wrong article, wrong auxiliary, missing key words).
+  const reason =
+    item.status === 'incorrect' && !item.revealed && !item.selfAssessed && exercise.answer.mode !== 'choice'
+      ? validateAnswer(exercise.answer, exercise.answer.mode === 'tokens' ? item.tokens : item.input).reason
+      : undefined;
 
   if (item.status === 'review') {
     return (
@@ -52,6 +97,7 @@ export function FeedbackPanel({
                 <span className="font-medium text-ok">{expected}</span>
               </p>
             </div>
+            {diff ? <AnswerDiff parts={diff} /> : null}
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => confirmReview(false)}>
                 <XCircle className="h-3.5 w-3.5" /> Mark as incorrect
@@ -123,6 +169,14 @@ export function FeedbackPanel({
               {item.selfAssessed ? ' (confirmed by you)' : ''}
             </p>
           ) : null}
+
+          {reason ? (
+            <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-danger" data-testid="feedback-reason">
+              {reason}
+            </p>
+          ) : null}
+
+          {!correct && diff ? <AnswerDiff parts={diff} /> : null}
 
           {item.selfAssessed ? (
             <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted">
