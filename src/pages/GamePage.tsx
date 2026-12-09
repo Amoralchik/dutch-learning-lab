@@ -135,7 +135,7 @@ function GameDetail({ game }: { game: (typeof exerciseSets)[number] }) {
           <ol className="space-y-3">
             {game.instructions.map((instruction, index) => (
               <li key={index} className="flex gap-2.5">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-surface-3 text-[10px] font-semibold text-muted">
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-none bg-surface-3 text-[10px] font-semibold text-muted">
                   {index + 1}
                 </span>
                 <p className="text-[13px] leading-relaxed text-ink-soft">{instruction}</p>

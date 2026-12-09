@@ -278,10 +278,30 @@ function pluralExercises(pool: VocabularyItem[]): Exercise[] {
 
 /* -------------------------------------------------------------------- verbs */
 
+/** jij forms that differ from the hij form in a normal statement. */
+const jijIrregular: Record<string, string> = {
+  zijn: 'bent',
+  hebben: 'hebt',
+  kunnen: 'kunt',
+  willen: 'wilt',
+  zullen: 'zult',
+};
+
+/**
+ * The jij form in a normal statement ("jij werkt"). The content stores the
+ * inverted form ("werk jij?") in present.jij, where the -t drops.
+ */
+export function jijStatementForm(verb: VerbForms): string {
+  return jijIrregular[verb.infinitive] ?? verb.present.hij;
+}
+
 function presentTable(word: VocabularyItem): string {
   const verb = word.verb;
   if (!verb) return '';
-  return `ik ${verb.present.ik} · jij ${verb.present.jij} · hij ${verb.present.hij} · wij ${verb.present.wij} · jullie ${verb.present.jullie} · zij ${verb.present.zij}`;
+  const statement = jijStatementForm(verb);
+  const jij =
+    statement === verb.present.jij ? `jij ${statement}` : `jij ${statement} (${verb.present.jij} jij?)`;
+  return `ik ${verb.present.ik} · ${jij} · hij ${verb.present.hij} · wij ${verb.present.wij} · jullie ${verb.present.jullie} · zij ${verb.present.zij}`;
 }
 
 function verbExercises(pool: VocabularyItem[]): Exercise[] {
@@ -717,6 +737,145 @@ function tenseExercises(pool: VocabularyItem[]): Exercise[] {
   return items;
 }
 
+/* ------------------------------------------------- per-verb tense transforms */
+
+type TransformPronoun = 'ik' | 'jij' | 'hij' | 'wij' | 'jullie';
+
+const transformPronouns: Array<{ key: TransformPronoun; english: string }> = [
+  { key: 'ik', english: 'I' },
+  { key: 'jij', english: 'you' },
+  { key: 'hij', english: 'he' },
+  { key: 'wij', english: 'we' },
+  { key: 'jullie', english: 'you (all)' },
+];
+
+const gaanForms: Record<TransformPronoun, string> = {
+  ik: 'ga', jij: 'gaat', hij: 'gaat', wij: 'gaan', jullie: 'gaan',
+};
+const zullenFormsBy: Record<TransformPronoun, string> = {
+  ik: 'zal', jij: 'zult', hij: 'zal', wij: 'zullen', jullie: 'zullen',
+};
+const auxiliaryForms: Record<'hebben' | 'zijn', Record<TransformPronoun, string>> = {
+  hebben: { ik: 'heb', jij: 'hebt', hij: 'heeft', wij: 'hebben', jullie: 'hebben' },
+  zijn: { ik: 'ben', jij: 'bent', hij: 'is', wij: 'zijn', jullie: 'zijn' },
+};
+
+/** Verbs where "gaan + infinitive" sounds wrong or odd; zullen is the natural future. */
+const zullenOnly = new Set(['gaan', 'zijn', 'hebben', 'kunnen', 'moeten', 'mogen', 'willen', 'weten', 'worden']);
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function englishVerb(word: VocabularyItem): string {
+  return word.english.replace(/^to /, '').split(/[,;/]/)[0]!.trim();
+}
+
+/**
+ * For every verb and pronoun: rewrite a present-tense sentence in the futurum
+ * and in the perfectum. These power word-list practice, where the learner
+ * picks the words and the tense.
+ */
+function verbTransformExercises(pool: VocabularyItem[]): Exercise[] {
+  const items: Exercise[] = [];
+  for (const word of pool.filter((entry) => entry.verb)) {
+    const verb = word.verb as VerbForms;
+    const participle = verb.perfect.split(' ').slice(1).join(' ');
+    const english = englishVerb(word);
+
+    for (const pronoun of transformPronouns) {
+      const form = pronoun.key === 'jij' ? jijStatementForm(verb) : verb.present[pronoun.key];
+      const present = `${capitalize(pronoun.key)} ${form}.`;
+      const withGaan = `${pronoun.key} ${gaanForms[pronoun.key]} ${verb.infinitive}`;
+      const withZullen = `${pronoun.key} ${zullenFormsBy[pronoun.key]} ${verb.infinitive}`;
+      const gaanAllowed = !zullenOnly.has(verb.infinitive);
+      const futureDisplay = `${capitalize(gaanAllowed ? withGaan : withZullen)}.`;
+
+      items.push({
+        id: `tense:future:${word.id}:${pronoun.key}`,
+        kind: 'tense',
+        level: word.level,
+        topicId: 'future-tense',
+        vocabIds: [word.id],
+        prompt: 'Rewrite the sentence in the futurum (future tense).',
+        question: present,
+        questionLanguage: 'nl',
+        answer: {
+          mode: 'text',
+          accept: gaanAllowed ? [withGaan, withZullen] : [withZullen],
+          display: futureDisplay,
+        },
+        hints: {
+          context: `Future of “${verb.infinitive}”.`,
+          translation: `${capitalize(pronoun.english)} will ${english}.`,
+          grammar: gaanAllowed
+            ? 'gaan or zullen (conjugated) + the infinitive at the end.'
+            : `zullen (conjugated) + infinitive. With “${verb.infinitive}”, gaan + infinitive sounds unnatural.`,
+          vocabulary: [`gaan: ${gaanForms[pronoun.key]}`, `zullen: ${zullenFormsBy[pronoun.key]}`],
+          example: futureDisplay,
+        },
+        explanation: {
+          meaning: `${capitalize(pronoun.english)} will ${english}.`,
+          whyCorrect: `${futureDisplay} The conjugated helper verb comes second, the infinitive “${verb.infinitive}” goes to the end.`,
+          rule: 'Futurum: gaan + infinitive for plans and predictions, zullen + infinitive for promises and formal future.',
+          similar: gaanAllowed ? [`${capitalize(withZullen)}.`] : undefined,
+          commonMistakes: [
+            `Do not conjugate the main verb: ~~${pronoun.key} ${gaanForms[pronoun.key]} ${form}~~.`,
+            'jij → zult / gaat; ik → zal / ga.',
+          ],
+        },
+        takeaway: futureDisplay,
+      });
+
+      const aux = auxiliaryForms[verb.auxiliary][pronoun.key];
+      const perfect = `${pronoun.key} ${aux} ${participle}`;
+      items.push({
+        id: `tense:perfect:${word.id}:${pronoun.key}`,
+        kind: 'tense',
+        level: word.level,
+        topicId: 'perfect-tense',
+        vocabIds: [word.id],
+        prompt: 'Rewrite the sentence in the perfectum (present perfect).',
+        question: present,
+        questionLanguage: 'nl',
+        answer: { mode: 'text', accept: [perfect], display: `${capitalize(perfect)}.` },
+        hints: {
+          context: `Perfectum of “${verb.infinitive}”.`,
+          translation: `${capitalize(pronoun.english)} ${pronoun.key === 'hij' ? 'has' : 'have'} … (${english}, a finished action).`,
+          grammar: `${verb.infinitive} takes “${verb.auxiliary}”. ${participleRule(verb)}`,
+          vocabulary: [`${verb.auxiliary}: ${aux}`, `participle: ${participle}`],
+          example: `${capitalize(perfect)}.`,
+        },
+        explanation: {
+          meaning: `Perfectum of “${verb.infinitive}” (${word.english}).`,
+          whyCorrect: `${capitalize(perfect)}. “${verb.infinitive}” uses ${verb.auxiliary} (${aux}) and the participle “${participle}”.`,
+          rule: `Perfectum = hebben/zijn (conjugated) + past participle at the end. ${
+            verb.auxiliary === 'zijn'
+              ? 'zijn is used for a change of place or state.'
+              : 'Most verbs use hebben.'
+          }`,
+          commonMistakes: [
+            verb.auxiliary === 'zijn'
+              ? `~~${pronoun.key} ${auxiliaryForms.hebben[pronoun.key]} ${participle}~~ → ${perfect}.`
+              : `~~${pronoun.key} ${auxiliaryForms.zijn[pronoun.key]} ${participle}~~ → ${perfect}.`,
+            participleRule(verb),
+          ],
+        },
+        takeaway: `${capitalize(perfect)}.`,
+      });
+    }
+  }
+  return items;
+}
+
+let transformCache: Exercise[] | null = null;
+
+/** Per-verb futurum/perfectum rewrites; used by word lists, not by the games. */
+export function verbTransformPool(): Exercise[] {
+  transformCache ??= verbTransformExercises(allVocabulary);
+  return transformCache;
+}
+
 /* -------------------------------------------------------------------- family */
 
 function familyExercises(): Exercise[] {
@@ -960,7 +1119,7 @@ let allCache: Exercise[] | null = null;
 export function allExercises(): Exercise[] {
   if (allCache) return allCache;
   const kinds = Object.keys(builders) as ExerciseKind[];
-  allCache = [...kinds.flatMap((kind) => poolFor(kind)), ...pluralPool()];
+  allCache = [...kinds.flatMap((kind) => poolFor(kind)), ...pluralPool(), ...verbTransformPool()];
   return allCache;
 }
 

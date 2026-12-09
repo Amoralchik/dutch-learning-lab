@@ -8,24 +8,25 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
+  // Brand buttons: square, 2px ink border, mono caps. Hover lifts onto a hard shadow.
   primary:
-    'bg-brand text-brand-ink border border-transparent hover:bg-brand-strong active:translate-y-px shadow-soft',
+    'bg-acid text-on-acid border-2 border-ink hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)] active:translate-x-0 active:translate-y-0 active:shadow-none',
   secondary:
-    'bg-surface text-ink border border-line hover:border-line-strong hover:bg-surface-2 active:translate-y-px',
-  ghost: 'bg-transparent text-muted border border-transparent hover:text-ink hover:bg-surface-2',
-  soft: 'bg-brand-soft text-brand border border-transparent hover:brightness-[0.97] dark:hover:brightness-110',
-  danger: 'bg-danger-soft text-danger border border-danger/30 hover:bg-danger/15',
+    'bg-surface text-ink border-2 border-ink hover:bg-ink hover:text-bg active:translate-y-px',
+  ghost: 'bg-transparent text-muted border-2 border-transparent hover:text-ink hover:bg-surface-3',
+  soft: 'bg-brand-soft text-brand border-2 border-transparent hover:border-brand',
+  danger: 'bg-transparent text-danger border-2 border-danger hover:bg-danger hover:text-surface',
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'text-[13px] px-3 py-1.5 gap-1.5 rounded-lg',
-  md: 'text-sm px-4 py-2.5 gap-2 rounded-xl',
-  lg: 'text-[15px] px-5 py-3 gap-2 rounded-xl',
+  sm: 'text-[11px] px-3 py-1.5 gap-1.5',
+  md: 'text-[12px] px-4 py-2.5 gap-2',
+  lg: 'text-[13px] px-5 py-3 gap-2',
 };
 
 export function buttonStyles(variant: Variant = 'primary', size: Size = 'md', extra?: string): string {
   return cn(
-    'inline-flex items-center justify-center font-medium transition-all duration-150 select-none',
+    'inline-flex items-center justify-center font-mono font-bold uppercase tracking-[0.04em] transition-all duration-150 select-none',
     'disabled:opacity-45 disabled:pointer-events-none',
     variants[variant],
     sizes[size],
@@ -80,7 +81,7 @@ export function Card({
     <Tag
       id={id}
       className={cn(
-        'rounded-2xl border border-line bg-surface shadow-soft',
+        'border border-line bg-surface',
         className,
       )}
     >
@@ -138,7 +139,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.04em] whitespace-nowrap',
         badgeTones[tone],
         className,
       )}
@@ -172,7 +173,7 @@ export function ProgressBar({
   } as const;
   return (
     <div
-      className={cn('h-2 w-full overflow-hidden rounded-full bg-surface-3', className)}
+      className={cn('h-2 w-full overflow-hidden rounded-none bg-surface-3', className)}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={max}
@@ -180,7 +181,7 @@ export function ProgressBar({
       aria-label={label}
     >
       <div
-        className={cn('h-full rounded-full transition-[width] duration-500 ease-out', tones[tone])}
+        className={cn('h-full rounded-none transition-[width] duration-500 ease-out', tones[tone])}
         style={{ width: `${percent}%` }}
       />
     </div>
@@ -203,13 +204,14 @@ export function StatTile({
   tone?: BadgeTone;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4 shadow-soft">
+    <div className="relative border border-line bg-surface p-4">
+      <span aria-hidden className="absolute left-0 top-0 h-2 w-2 bg-acid" />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-faint">{label}</span>
+        <span className="label-mono text-faint">{label}</span>
         {icon ? <span className={cn('text-muted', tone !== 'neutral' && 'text-brand')}>{icon}</span> : null}
       </div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight text-ink tabular-nums">{value}</div>
-      {hint ? <div className="mt-1 text-xs text-muted">{hint}</div> : null}
+      <div className="font-display mt-3 text-[34px] text-ink tabular-nums">{value}</div>
+      {hint ? <div className="mt-1.5 font-mono text-[11px] text-muted">{hint}</div> : null}
     </div>
   );
 }
@@ -232,16 +234,16 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface-2/60 px-6 py-10 text-center',
+        'dots flex flex-col items-center justify-center border-2 border-dashed border-line bg-surface-2 px-6 py-10 text-center',
         className,
       )}
     >
       {icon ? (
-        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-brand">
+        <div className="mb-3 flex h-11 w-11 items-center justify-center border-2 border-ink bg-acid text-on-acid">
           {icon}
         </div>
       ) : null}
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
+      <h3 className="font-display text-xl uppercase text-ink">{title}</h3>
       <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted">{description}</p>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
@@ -262,16 +264,20 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-8 flex flex-col gap-4 border-b-2 border-ink pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
+          <p className="label-mono mb-3 flex items-center gap-2 text-muted">
+            <span aria-hidden className="h-2 w-2 bg-acid ring-1 ring-ink/20" />
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">{title}</h1>
+        <h1 className="font-display text-[clamp(38px,6vw,60px)] uppercase text-ink [overflow-wrap:anywhere]">
+          {title}
+          {/[.!?]$/.test(title) ? null : <span className="text-brand">.</span>}
+        </h1>
         {description ? (
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{description}</p>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
@@ -292,7 +298,10 @@ export function SectionTitle({
 }) {
   return (
     <div className={cn('mb-3 flex items-center justify-between gap-3', className)}>
-      <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-faint">{children}</h2>
+      <h2 className="label-mono flex items-center gap-2 text-faint">
+        <span aria-hidden className="text-brand">//</span>
+        {children}
+      </h2>
       {action}
     </div>
   );

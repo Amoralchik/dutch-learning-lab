@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-brand-ink"
+              className="inline-flex items-center gap-2 border-2 border-ink bg-acid px-4 py-2.5 font-mono text-[12px] font-bold uppercase tracking-wide text-on-acid"
             >
               <RotateCcw className="h-4 w-4" /> Reload
             </button>

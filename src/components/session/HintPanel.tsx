@@ -8,7 +8,21 @@ import { openHint, revealAnswer } from '../../lib/store';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/primitives';
 
-type HintKey = 'hintContext' | 'hintTranslation' | 'hintGrammar' | 'hintExample';
+/** Exercise kinds whose context hint is printed openly under the question. */
+export function contextShownInQuestion(exercise: Exercise): boolean {
+  return (
+    Boolean(exercise.hints.context) &&
+    exercise.kind !== 'visual' &&
+    exercise.kind !== 'listening' &&
+    exercise.kind !== 'situation'
+  );
+}
+
+export function firstLetterOf(display: string): string {
+  return display.replace(/^(de|het|een) /i, '').charAt(0);
+}
+
+type HintKey ='hintContext' | 'hintTranslation' | 'hintGrammar' | 'hintExample';
 
 interface HintEntry {
   id: string;
@@ -36,7 +50,9 @@ export function HintPanel({
   const meta = assistanceMeta(level);
 
   const entries: HintEntry[] = [];
-  if (exercise.hints.context) {
+  // When the context line is already printed under the question it is free
+  // information, so it must not also be sold as a point-capping hint.
+  if (exercise.hints.context && !contextShownInQuestion(exercise)) {
     entries.push({ id: 'context', key: 'hintContext', label: 'Context', minLevel: 1, body: exercise.hints.context });
   }
   if (exercise.hints.translation) {
@@ -50,6 +66,18 @@ export function HintPanel({
   }
   if (exercise.hints.grammar) {
     entries.push({ id: 'grammar', key: 'hintGrammar', label: 'Rule', minLevel: 2, body: exercise.hints.grammar });
+  }
+  if (exercise.answer.mode === 'text') {
+    const letter = firstLetterOf(exercise.answer.display);
+    if (letter) {
+      entries.push({
+        id: 'first-letter',
+        key: 'hintGrammar',
+        label: 'First letter',
+        minLevel: 2,
+        body: `The answer starts with “${letter}”.`,
+      });
+    }
   }
   if (exercise.hints.example) {
     entries.push({ id: 'example', key: 'hintExample', label: 'Example', minLevel: 3, body: exercise.hints.example });
@@ -81,7 +109,7 @@ export function HintPanel({
             variant="ghost"
             size="sm"
             onClick={() => revealAnswer()}
-            className="text-faint hover:text-danger"
+            className="text-faint! hover:text-danger!"
           >
             <Eye className="h-3.5 w-3.5" /> Reveal answer (0 pts)
           </Button>
@@ -108,7 +136,7 @@ export function HintPanel({
                     setOpen((current) => ({ ...current, [entry.id]: !isOpen }));
                   }}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                    'inline-flex items-center gap-1 rounded-none border px-2.5 py-1 text-[11px] font-medium transition-colors',
                     isOpen
                       ? 'border-brand/40 bg-brand-soft text-brand'
                       : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
@@ -120,6 +148,11 @@ export function HintPanel({
               );
             })}
           </div>
+          {visible.length === 0 ? (
+            <p className="text-[12px] text-muted">
+              No extra hints at this level — raise the assistance level for more help.
+            </p>
+          ) : null}
           <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
             Opening a hint caps this answer at {ASSISTANCE_CEILING[level]} points. Answer without help
             and you keep all 100.

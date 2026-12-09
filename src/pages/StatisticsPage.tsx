@@ -321,7 +321,7 @@ export function StatisticsPage() {
                 {distribution.map((row) => (
                   <li key={row.status} className="flex items-center gap-2 text-[11.5px]">
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="h-2 w-2 rounded-none"
                       style={{ background: pieColors[row.status] }}
                       aria-hidden
                     />

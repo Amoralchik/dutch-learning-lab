@@ -32,6 +32,8 @@ import {
 import { AudioButton, VoiceNotice } from '../components/ui/AudioButton';
 import { WordIllustration } from '../components/vocab/WordIllustration';
 import { MasteryBadge } from '../components/vocab/MasteryBadge';
+import { StarButton } from '../components/vocab/StarButton';
+import { AddToListMenu } from '../components/vocab/AddToListMenu';
 
 export function WordDetailPage() {
   const { wordId } = useParams<{ wordId: string }>();
@@ -125,6 +127,8 @@ function WordDetail({ word }: { word: VocabularyItem }) {
               <Button variant="secondary" size="sm" onClick={practise}>
                 <Repeat className="h-4 w-4" /> Practise this word
               </Button>
+              <StarButton wordId={word.id} word={word.dutch} withLabel />
+              <AddToListMenu wordIds={[word.id]} />
             </div>
             {error ? <p className="mt-2 text-[12px] text-warn">{error}</p> : null}
             <VoiceNotice className="mt-3" />

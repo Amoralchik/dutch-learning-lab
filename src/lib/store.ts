@@ -36,6 +36,16 @@ export interface Profile {
   createdAt: number;
 }
 
+export interface WordList {
+  id: string;
+  name: string;
+  /** Vocabulary ids, in the order they were added. */
+  wordIds: string[];
+  createdAt: number;
+  /** The practice type last started from this list, to pre-select it next time. */
+  lastPractice?: string;
+}
+
 export interface AppState {
   version: 1;
   profile: Profile;
@@ -44,6 +54,9 @@ export interface AppState {
   events: AttemptEvent[];
   session: SessionState | null;
   sessionsCompleted: number;
+  /** Vocabulary ids the learner starred for extra practice. */
+  starred: string[];
+  wordLists: WordList[];
 }
 
 const STORAGE_KEY = 'dll:v1:state';
@@ -69,7 +82,32 @@ function defaultState(): AppState {
     events: [],
     session: null,
     sessionsCompleted: 0,
+    starred: [],
+    wordLists: [],
   };
+}
+
+function sanitizeWordLists(value: unknown): WordList[] {
+  if (!Array.isArray(value)) return [];
+  const lists: WordList[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object') continue;
+    const candidate = entry as Partial<WordList>;
+    if (typeof candidate.id !== 'string' || typeof candidate.name !== 'string') continue;
+    lists.push({
+      id: candidate.id,
+      name: candidate.name,
+      wordIds: sanitizeStarred(candidate.wordIds),
+      createdAt: typeof candidate.createdAt === 'number' ? candidate.createdAt : Date.now(),
+      lastPractice: typeof candidate.lastPractice === 'string' ? candidate.lastPractice : undefined,
+    });
+  }
+  return lists;
+}
+
+function sanitizeStarred(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((id): id is string => typeof id === 'string'))];
 }
 
 /* ------------------------------------------------------------- persistence */
@@ -123,6 +161,8 @@ export function loadState(): AppState {
       session: parsed.session ?? null,
       sessionsCompleted:
         typeof parsed.sessionsCompleted === 'number' ? parsed.sessionsCompleted : 0,
+      starred: sanitizeStarred(parsed.starred),
+      wordLists: sanitizeWordLists(parsed.wordLists),
     };
   } catch {
     return defaultState();
@@ -210,6 +250,64 @@ export function resetProgress(): void {
     session: null,
     sessionsCompleted: 0,
   }));
+}
+
+export function toggleStar(wordId: string): void {
+  setState((current) => ({
+    ...current,
+    starred: current.starred.includes(wordId)
+      ? current.starred.filter((id) => id !== wordId)
+      : [...current.starred, wordId],
+  }));
+}
+
+/* -------------------------------------------------------------- word lists */
+
+function patchList(listId: string, patch: (list: WordList) => WordList): void {
+  setState((current) => {
+    if (!current.wordLists.some((list) => list.id === listId)) return current;
+    return {
+      ...current,
+      wordLists: current.wordLists.map((list) => (list.id === listId ? patch(list) : list)),
+    };
+  });
+}
+
+export function createWordList(name: string, wordIds: string[] = []): string {
+  const id = uid('list');
+  const list: WordList = {
+    id,
+    name: name.trim() || 'Untitled list',
+    wordIds: [...new Set(wordIds)],
+    createdAt: Date.now(),
+  };
+  setState((current) => ({ ...current, wordLists: [...current.wordLists, list] }));
+  return id;
+}
+
+export function renameWordList(listId: string, name: string): void {
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  patchList(listId, (list) => ({ ...list, name: trimmed }));
+}
+
+export function deleteWordList(listId: string): void {
+  setState((current) => ({
+    ...current,
+    wordLists: current.wordLists.filter((list) => list.id !== listId),
+  }));
+}
+
+export function addWordsToList(listId: string, wordIds: string[]): void {
+  patchList(listId, (list) => ({ ...list, wordIds: [...new Set([...list.wordIds, ...wordIds])] }));
+}
+
+export function removeWordFromList(listId: string, wordId: string): void {
+  patchList(listId, (list) => ({ ...list, wordIds: list.wordIds.filter((id) => id !== wordId) }));
+}
+
+export function setListLastPractice(listId: string, practice: string): void {
+  patchList(listId, (list) => ({ ...list, lastPractice: practice }));
 }
 
 export function clearSession(): void {
@@ -788,6 +886,8 @@ export function importProgress(json: string): { ok: boolean; error?: string } {
       events: Array.isArray(parsed.events) ? parsed.events.slice(-MAX_EVENTS) : [],
       session: parsed.session ?? null,
       sessionsCompleted: parsed.sessionsCompleted ?? 0,
+      starred: sanitizeStarred(parsed.starred),
+      wordLists: sanitizeWordLists(parsed.wordLists),
     }));
     return { ok: true };
   } catch {

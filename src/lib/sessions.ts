@@ -8,7 +8,9 @@ import {
   gamePool,
   grammarPool,
 } from '../engine/exercises';
-import { getState, startSession } from './store';
+import { getState, setListLastPractice, startSession } from './store';
+import { outstandingMistakeIds } from './stats';
+import { buildListSession, MIXED_PRACTICE, practiceTypeById } from '../engine/listPractice';
 import { shuffle } from './utils';
 import type { SessionState } from './progress';
 
@@ -67,6 +69,50 @@ export function launchTopicSession(topicId: string): SessionState | null {
   const topic = grammarById.get(topicId);
   const exercises = grammarPool(topicId);
   return beginSession(topic ? topic.title : 'Grammar practice', 'grammar', shuffle(exercises).slice(0, state().settings.sessionLength));
+}
+
+/** Every exercise not yet solved unaided, most recent mistakes first. */
+export function mistakeDrillExercises(): Exercise[] {
+  const byId = new Map(allExercises().map((exercise) => [exercise.id, exercise]));
+  return outstandingMistakeIds(state().events)
+    .map((id) => byId.get(id))
+    .filter((exercise): exercise is Exercise => Boolean(exercise));
+}
+
+export function launchMistakeSession(): SessionState | null {
+  const exercises = mistakeDrillExercises().slice(0, state().settings.sessionLength);
+  return beginSession('Mistake drill', 'mistakes', exercises);
+}
+
+/** One exercise per starred word, preferring active recall formats. */
+export function launchStarredSession(): SessionState | null {
+  const starred = new Set(state().starred);
+  if (!starred.size) return null;
+  const recall = ['visual', 'listening', 'verb', 'adjective', 'article', 'translation'];
+  const picks: Exercise[] = [];
+  for (const wordId of shuffle([...starred])) {
+    const candidates = allExercises().filter((exercise) => exercise.vocabIds.includes(wordId));
+    const preferred = candidates.filter((exercise) => recall.includes(exercise.kind));
+    const pool = preferred.length ? preferred : candidates;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pick && !picks.some((existing) => existing.id === pick.id)) picks.push(pick);
+    if (picks.length >= state().settings.sessionLength) break;
+  }
+  return beginSession('Starred words', 'starred', picks);
+}
+
+export function launchListSession(
+  listId: string,
+  practice: string,
+  perWord = 1,
+): SessionState | null {
+  const list = state().wordLists.find((entry) => entry.id === listId);
+  if (!list) return null;
+  const exercises = buildListSession({ wordIds: list.wordIds, practice, perWord });
+  const label = practice === MIXED_PRACTICE ? 'Mixed' : (practiceTypeById(practice)?.title ?? practice);
+  const session = beginSession(`${list.name} · ${label}`, 'list', exercises);
+  if (session) setListLastPractice(listId, practice);
+  return session;
 }
 
 export function launchWordSession(wordId: string): SessionState | null {

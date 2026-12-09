@@ -85,7 +85,7 @@ export function IllustrationSequence({
         <div key={`${item.glyph}-${index}`} className="flex flex-1 items-center gap-3 sm:gap-5">
           <div className="relative flex-1">
             <WordIllustration glyph={item.glyph} palette={item.palette} size="hero" />
-            <span className="absolute left-2 top-2 rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur">
+            <span className="absolute left-2 top-2 rounded-none bg-black/35 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur">
               {index + 1}
             </span>
           </div>

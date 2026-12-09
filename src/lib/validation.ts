@@ -71,8 +71,9 @@ export function isClose(given: string, target: string): boolean {
 
 /** Answers where a word may be omitted, e.g. "ga naar school" vs "ga school". */
 function optionalVariants(answer: string, optional: string[]): string[] {
-  const words = answer.split(' ');
-  const variants = new Set<string>([normalizeAnswer(answer)]);
+  const normalized = normalizeAnswer(answer);
+  const words = normalized.split(' ');
+  const variants = new Set<string>([normalized]);
   for (const word of optional) {
     const filtered = words.filter((candidate) => candidate !== normalizeAnswer(word));
     if (filtered.length && filtered.length !== words.length) {
@@ -132,6 +133,17 @@ export function validateText(raw: string, spec: Extract<AnswerSpec, { mode: 'tex
     }
   }
 
+  // hebben vs zijn in the perfectum is a grammar choice, not a typo.
+  const auxiliaryMix = wrongAuxiliary(given, forms);
+  if (auxiliaryMix) {
+    return {
+      status: 'incorrect',
+      expected: display,
+      given,
+      reason: `Wrong auxiliary: this verb needs “${auxiliaryMix.expected}”, not “${auxiliaryMix.given}”.`,
+    };
+  }
+
   for (const form of forms) {
     if (isClose(given, form) && Math.abs(given.length - form.length) <= fuzzyThreshold(form)) {
       return {
@@ -143,6 +155,30 @@ export function validateText(raw: string, spec: Extract<AnswerSpec, { mode: 'tex
     }
   }
   return { status: 'incorrect', expected: display, given };
+}
+
+const HEBBEN = new Set(['heb', 'hebt', 'heeft', 'hebben']);
+const ZIJN = new Set(['ben', 'bent', 'is', 'zijn']);
+
+/** Detects answers that differ from a reference only by hebben ↔ zijn. */
+function wrongAuxiliary(given: string, forms: string[]): { given: string; expected: string } | null {
+  const words = given.split(' ');
+  for (const form of forms) {
+    const target = form.split(' ');
+    if (target.length !== words.length) continue;
+    const differences = target
+      .map((word, index) => ({ expected: word, given: words[index]! }))
+      .filter((pair) => pair.expected !== pair.given);
+    if (differences.length !== 1) continue;
+    const [pair] = differences;
+    if (
+      (HEBBEN.has(pair!.expected) && ZIJN.has(pair!.given)) ||
+      (ZIJN.has(pair!.expected) && HEBBEN.has(pair!.given))
+    ) {
+      return pair!;
+    }
+  }
+  return null;
 }
 
 export function validateAnswer(

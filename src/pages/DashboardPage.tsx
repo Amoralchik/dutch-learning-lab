@@ -40,7 +40,6 @@ import {
   SectionTitle,
   StatTile,
 } from '../components/ui/primitives';
-import { Ring } from '../components/ui/Ring';
 import { WordIllustration } from '../components/vocab/WordIllustration';
 import {
   launchGameSession,
@@ -235,31 +234,27 @@ export function DashboardPage() {
       ) : null}
 
       <div className="grid items-start gap-4 lg:grid-cols-[1.55fr_1fr]">
-        <Card className="relative overflow-hidden p-5 sm:p-6">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-brand-soft blur-2xl"
-          />
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="relative overflow-hidden border-2 border-ink bg-acid p-5 pr-9 text-on-acid sm:p-7 sm:pr-12">
+          <div aria-hidden className="checker-ink absolute inset-y-0 right-0 w-6" />
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-md">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">
-                Today’s plan
-              </p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+              <p className="label-mono">&gt; Today’s plan</p>
+              <h2 className="font-display mt-3 text-[30px] uppercase sm:text-[38px]">
                 {stats.exercises === 0
                   ? 'Start with a mixed lesson'
                   : today.exercises >= goal
                     ? 'Daily goal reached — anything else is a bonus'
                     : `${goal - today.exercises} exercises left today`}
               </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+              <p className="mt-3 text-[14px] leading-relaxed opacity-80">
                 {due > 0
                   ? `${due} card${due === 1 ? '' : 's'} due for review. Clearing those first is the fastest way to keep them.`
                   : 'No reviews due right now. New material and weak spots are the best use of a session.'}
               </p>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-5 flex flex-wrap gap-2">
                 <Button
                   size="lg"
+                  className="border-on-acid! bg-on-acid! text-acid! hover:shadow-[3px_3px_0_0_rgb(12_12_14/0.35)]!"
                   onClick={() =>
                     activeSession ? navigate('/session') : start(launchLessonSession, 'Nothing to practise yet.')
                   }
@@ -267,29 +262,42 @@ export function DashboardPage() {
                   {activeSession ? 'Continue session' : 'Continue learning'}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
-                <Button variant="secondary" size="lg" onClick={() => start(launchReviewSession, 'No cards due — try a lesson.')}>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="border-on-acid! bg-transparent! text-on-acid! hover:bg-on-acid! hover:text-acid!"
+                  onClick={() => start(launchReviewSession, 'No cards due — try a lesson.')}
+                >
                   <CalendarClock className="h-4 w-4" /> Review {due > 0 ? `(${due})` : ''}
                 </Button>
               </div>
             </div>
 
-            <div className="flex items-center gap-4 sm:flex-col">
-              <Ring value={Math.min(today.exercises, goal)} max={goal} size={112} label="Daily goal">
-                <div className="text-xl font-semibold tabular-nums text-ink">{today.exercises}</div>
-                <div className="text-[10px] uppercase tracking-wider text-faint">of {goal}</div>
-              </Ring>
-              <div className="text-left sm:text-center">
-                <div className="inline-flex items-center gap-1 text-sm font-semibold text-ink">
-                  <Flame className={cn('h-4 w-4', streak > 0 ? 'text-brand' : 'text-faint')} />
-                  {streak} day streak
-                </div>
-                <p className="mt-0.5 text-[11px] text-faint">
-                  {today.minutes > 0 ? `${formatDuration(today.minutes * 60_000)} today` : 'No time logged yet'}
-                </p>
+            <div className="shrink-0 sm:text-right" role="group" aria-label="Daily goal">
+              <p className="label-mono">Daily goal</p>
+              <p className="font-display mt-1 text-[64px] tabular-nums">
+                {today.exercises}
+                <span className="text-[28px] opacity-50">/{goal}</span>
+              </p>
+              <div
+                className="mt-2 h-2.5 w-full border border-on-acid sm:w-40 sm:ml-auto"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={goal}
+                aria-valuenow={Math.min(today.exercises, goal)}
+                aria-label="Daily goal progress"
+              >
+                <div className="h-full bg-on-acid transition-[width] duration-500" style={{ width: `${Math.min(100, (today.exercises / goal) * 100)}%` }} />
               </div>
+              <p className="mt-3 inline-flex items-center gap-1 font-mono text-[12px] font-bold uppercase">
+                <Flame className="h-3.5 w-3.5" /> {streak} day streak
+              </p>
+              <p className="font-mono text-[11px] opacity-70">
+                {today.minutes > 0 ? `${formatDuration(today.minutes * 60_000)} today` : 'No time logged yet'}
+              </p>
             </div>
           </div>
-        </Card>
+        </section>
 
         <div className="grid grid-cols-2 gap-3">
           <StatTile
@@ -338,12 +346,13 @@ export function DashboardPage() {
                 body: 'Every answer feeds an SM-2 schedule. Mistakes come back tomorrow; solid answers move further away.',
                 glyph: '🔁',
               },
-            ].map((item) => (
-              <div key={item.title} className="rounded-xl border border-line bg-surface-2/60 p-4">
-                <div className="mb-2 text-2xl" aria-hidden>
-                  {item.glyph}
+            ].map((item, index) => (
+              <div key={item.title} className="border-t-2 border-ink pt-4">
+                <div className="label-mono flex items-center justify-between text-faint">
+                  <span>Step {String(index + 1).padStart(3, '0')}</span>
+                  <span aria-hidden className="text-lg">{item.glyph}</span>
                 </div>
-                <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
+                <h3 className="font-display mt-3 text-[22px] uppercase text-ink">{item.title}</h3>
                 <p className="mt-1 text-[13px] leading-relaxed text-muted">{item.body}</p>
               </div>
             ))}

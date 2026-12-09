@@ -211,8 +211,8 @@ export function SettingsPage() {
                   }`}
                 >
                   <span
-                    className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
-                      active ? 'bg-brand text-brand-ink' : 'bg-surface-3 text-muted'
+                    className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-none text-[11px] font-bold ${
+                      active ? 'bg-acid text-on-acid' : 'bg-surface-3 text-muted'
                     }`}
                   >
                     {level.id}

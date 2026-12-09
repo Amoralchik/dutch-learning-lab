@@ -114,7 +114,7 @@ function GrammarDetail({ topic }: { topic: NonNullable<ReturnType<typeof grammar
         {topic.sections.map((section, index) => (
           <Card key={section.heading} className="p-5">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-3 text-[11px] font-semibold text-muted">
+              <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-none bg-surface-3 text-[11px] font-semibold text-muted">
                 {index + 1}
               </span>
               <div className="min-w-0">
