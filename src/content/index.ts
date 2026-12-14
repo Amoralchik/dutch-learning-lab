@@ -13,6 +13,7 @@ import { timeVocabulary } from './vocabulary.time';
 import { bodyVocabulary } from './vocabulary.body';
 import { feelingsVocabulary } from './vocabulary.feelings';
 import { verbsVocabulary } from './vocabulary.verbs';
+import { lessonVerbsVocabulary } from './vocabulary.lessonverbs';
 import { motionVocabulary } from './vocabulary.motion';
 import { prepositionsVocabulary } from './vocabulary.prepositions';
 import { adjectivesVocabulary } from './vocabulary.adjectives';
@@ -34,6 +35,7 @@ const vocabularyGroups: VocabularyItem[][] = [
   bodyVocabulary,
   feelingsVocabulary,
   verbsVocabulary,
+  lessonVerbsVocabulary,
   motionVocabulary,
   prepositionsVocabulary,
   adjectivesVocabulary,

@@ -250,7 +250,8 @@ function WordDetail({ word }: { word: VocabularyItem }) {
                 </p>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-faint">
-                Auxiliary: {word.verb.auxiliary} · {word.verb.irregular ? 'irregular' : 'regular'}. The
+                Auxiliary: {word.verb.auxiliary}
+                {word.verb.auxiliaryAlso ? ` (also ${word.verb.auxiliaryAlso})` : ''} · {word.verb.irregular ? 'irregular' : 'regular'}. The
                 jij-form drops its -t when it follows the verb: “{word.verb.present.ik} je…?”.
               </p>
               {word.verb.separable ? (

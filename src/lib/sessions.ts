@@ -5,6 +5,7 @@ import {
   allExercises,
   buildLessonSession,
   buildReviewSession,
+  classroomDrillExercises,
   gamePool,
   grammarPool,
 } from '../engine/exercises';
@@ -113,6 +114,10 @@ export function launchListSession(
   const session = beginSession(`${list.name} · ${label}`, 'list', exercises);
   if (session) setListLastPractice(listId, practice);
   return session;
+}
+
+export function launchClassroomDrill(): SessionState | null {
+  return beginSession('Classroom drill · Perfectum', 'list', classroomDrillExercises());
 }
 
 export function launchWordSession(wordId: string): SessionState | null {

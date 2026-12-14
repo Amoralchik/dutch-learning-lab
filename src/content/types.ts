@@ -59,6 +59,8 @@ export interface VerbForms {
   /** Present perfect with the auxiliary, e.g. "heeft gedaan". */
   perfect: string;
   auxiliary: 'hebben' | 'zijn';
+  /** Second auxiliary that is also correct, e.g. zijn for lopen with a destination. */
+  auxiliaryAlso?: 'hebben' | 'zijn';
   separable?: { prefix: string; base: string };
   irregular?: boolean;
 }

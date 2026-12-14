@@ -71,6 +71,13 @@ export const listPracticeTypes: ListPracticeType[] = [
     matches: idStarts('tense:perfect:', 'tense:participle:'),
   },
   {
+    id: 'perfectum-sentences',
+    title: 'Perfectum sentences',
+    description: 'Whole sentences: Ik zoek mijn bril → Ik heb mijn bril gezocht.',
+    appliesTo: 'special verbs',
+    matches: idStarts('tense:sentence:'),
+  },
+  {
     id: 'futurum',
     title: 'Futurum',
     description: 'gaan/zullen + infinitive: ik ga werken.',

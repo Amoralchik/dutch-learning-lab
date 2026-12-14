@@ -112,10 +112,11 @@ Caddy issues and renews HTTPS certificates automatically. If you serve the app f
 src/
 ├── content/                 # learning material only, no UI
 │   ├── types.ts             # VocabularyItem, GrammarTopic, Exercise, AnswerSpec…
-│   ├── vocabulary.*.ts      # 269 entries across 15 categories
+│   ├── vocabulary.*.ts      # 307 entries across 15 categories
 │   ├── vocabulary.verbs.ts  # full conjugation tables
 │   ├── adjectives.ts        # comparison forms + examples
 │   ├── tense.ts             # futurum & perfectum drills with explanations
+│   ├── lessons.ts           # NT2 1.2 special verbs, participle patterns, classroom drill
 │   ├── grammar.ts           # 16 grammar topics with rules and traps
 │   ├── exercises.ts         # hand-authored translation / situation / sentence seeds
 │   ├── familyTree.ts        # tree + generated family questions

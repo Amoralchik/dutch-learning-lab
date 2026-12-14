@@ -849,7 +849,7 @@ export const verbsVocabulary: VocabularyItem[] = [
       focus: 'lopen',
     },
     usage: 'For walking as an activity and as a way to get somewhere: naar de winkel lopen.',
-    watchOut: 'Strong verb: liep, liepen, gelopen. The perfect takes hebben, even though lopen is a verb of movement.',
+    watchOut: 'Strong verb: liep, liepen, gelopen. The perfect takes hebben for the activity (ik heb een uur gelopen) and zijn with a destination (ik ben naar huis gelopen).',
     related: ['wandelen', 'rennen'],
     verb: {
       infinitive: 'lopen',
@@ -865,6 +865,7 @@ export const verbsVocabulary: VocabularyItem[] = [
       past: { singular: 'liep', plural: 'liepen' },
       perfect: 'heeft gelopen',
       auxiliary: 'hebben',
+      auxiliaryAlso: 'zijn',
       irregular: true,
     },
   },

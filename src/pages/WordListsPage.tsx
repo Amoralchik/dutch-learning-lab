@@ -46,6 +46,7 @@ import { Segmented } from '../components/ui/Segmented';
 import { Modal } from '../components/ui/Modal';
 import { WordIllustration } from '../components/vocab/WordIllustration';
 import { MasteryBadge } from '../components/vocab/MasteryBadge';
+import { LessonLists } from '../components/vocab/LessonLists';
 
 function wordsOf(list: WordList): VocabularyItem[] {
   return list.wordIds
@@ -186,6 +187,8 @@ export function WordListsPage() {
           })}
         </div>
       )}
+
+      <LessonLists />
     </div>
   );
 }
