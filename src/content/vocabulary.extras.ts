@@ -413,6 +413,7 @@ export const extrasVocabulary: VocabularyItem[] = [
       past: { singular: 'vergat', plural: 'vergaten' },
       perfect: 'is vergeten',
       auxiliary: 'zijn',
+      auxiliaryAlso: 'hebben',
       irregular: true,
     },
   },

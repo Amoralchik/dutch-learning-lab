@@ -24,6 +24,7 @@ import {
 } from '../content/exercises';
 import { familyQuestions } from '../content/familyTree';
 import { tenseDrills } from '../content/tense';
+import { classroomDrill, patternByVerbId, perfectumSentences, type DrillPronoun } from '../content/lessons';
 import type { SrsCard } from '../lib/progress';
 import { isDue } from '../lib/progress';
 import { mulberry32, sample, seedFromString, shuffle } from '../lib/utils';
@@ -405,7 +406,8 @@ function verbExercises(pool: VocabularyItem[]): Exercise[] {
         hints: {
           context: 'Simple past (imperfectum).',
           translation: `${verb.infinitive} → ${word.english}`,
-          grammar: verb.irregular
+          // Mixed verbs (bakken, bakte, gebakken) have a regular past.
+          grammar: verb.irregular && !verb.past.singular.startsWith(verb.present.ik)
             ? 'This verb is strong: the past form changes the vowel.'
             : 'Regular verbs take -te/-de in the singular and -ten/-den in the plural.',
           vocabulary: [`Past: ${verb.past.singular} / ${verb.past.plural}.`],
@@ -602,13 +604,29 @@ const zullenForms: Array<{ pronoun: string; form: string }> = [
   { pronoun: 'jullie', form: 'zullen' },
 ];
 
+function participleOf(verb: VerbForms): string {
+  return verb.perfect.split(' ').slice(1).join(' ');
+}
+
+function auxiliaryRule(verb: VerbForms): string {
+  if (!verb.auxiliaryAlso) return `${verb.infinitive} takes “${verb.auxiliary}”.`;
+  return `${verb.infinitive} can take “${verb.auxiliary}” or “${verb.auxiliaryAlso}”.`;
+}
+
 function participleRule(verb: VerbForms): string {
+  const participle = participleOf(verb);
   if (verb.separable) {
-    return `Separable verb: ge- sits inside the prefix (${verb.separable.prefix} + ge + ${verb.separable.base}).`;
+    return `Separable verb: ge- comes after the prefix “${verb.separable.prefix}” (${participle}).`;
   }
-  if (/^(be|ver|ge|ont|her|er)/.test(verb.infinitive)) {
-    return 'Inseparable prefix: no ge- in the past participle.';
+  const pattern = patternByVerbId.get(verb.infinitive)?.rule;
+  // "bellen" and "geven" only look prefixed: their participle does take ge-.
+  const inseparable =
+    /^(be|ver|ge|ont|her|er)/.test(verb.infinitive) && !participle.startsWith(`ge${verb.infinitive[0]}`);
+  if (inseparable) {
+    const rule = 'Inseparable prefix: no ge- in the past participle.';
+    return pattern ? `${rule} ${pattern}` : rule;
   }
+  if (pattern) return pattern;
   if (verb.irregular) return 'Strong verb: the vowel changes in the past participle.';
   return 'Regular participle: ge + stem + t or d.';
 }
@@ -704,6 +722,8 @@ function tenseExercises(pool: VocabularyItem[]): Exercise[] {
     });
   }
 
+  items.push(...perfectumSentenceExercises());
+
   const zullenOptions = ['zal', 'zult', 'zullen', 'zou'];
   for (const entry of zullenForms) {
     const correct = zullenOptions.indexOf(entry.form);
@@ -737,27 +757,69 @@ function tenseExercises(pool: VocabularyItem[]): Exercise[] {
   return items;
 }
 
+/** Present-tense sentence in, full perfectum sentence out: auxiliary, order and participle at once. */
+function perfectumSentenceExercises(): Exercise[] {
+  return perfectumSentences.flatMap((seed) => {
+    const word = vocabularyById.get(seed.verbId);
+    if (!word?.verb) return [];
+    const verb = word.verb;
+    const participle = participleOf(verb);
+    const rule = `${auxiliaryRule(verb)} ${participleRule(verb)}`;
+    return {
+      id: `tense:sentence:${seed.verbId}`,
+      kind: 'tense' as const,
+      level: word.level,
+      topicId: 'perfect-tense',
+      vocabIds: [seed.verbId],
+      prompt: 'Rewrite the whole sentence in the perfectum.',
+      question: seed.present,
+      questionLanguage: 'nl' as const,
+      answer: {
+        mode: 'text' as const,
+        accept: [seed.perfect, ...(seed.accept ?? [])],
+        display: seed.perfect,
+      },
+      hints: {
+        context: 'The auxiliary takes second position, the participle goes to the very end.',
+        translation: seed.english,
+        grammar: rule,
+        vocabulary: [`${verb.infinitive} — ${word.english}`, `participle: ${participle}`],
+      },
+      explanation: {
+        meaning: seed.english,
+        whyCorrect: `${seed.perfect} The participle of “${verb.infinitive}” is “${participle}”.`,
+        rule,
+        similar: seed.accept,
+        commonMistakes: word.watchOut ? [word.watchOut] : undefined,
+      },
+      takeaway: seed.perfect,
+    };
+  });
+}
+
 /* ------------------------------------------------- per-verb tense transforms */
 
-type TransformPronoun = 'ik' | 'jij' | 'hij' | 'wij' | 'jullie';
+type TransformPronoun = DrillPronoun;
 
 const transformPronouns: Array<{ key: TransformPronoun; english: string }> = [
   { key: 'ik', english: 'I' },
   { key: 'jij', english: 'you' },
+  { key: 'u', english: 'you (formal)' },
   { key: 'hij', english: 'he' },
   { key: 'wij', english: 'we' },
   { key: 'jullie', english: 'you (all)' },
+  { key: 'zij', english: 'they' },
 ];
 
 const gaanForms: Record<TransformPronoun, string> = {
-  ik: 'ga', jij: 'gaat', hij: 'gaat', wij: 'gaan', jullie: 'gaan',
+  ik: 'ga', jij: 'gaat', u: 'gaat', hij: 'gaat', wij: 'gaan', jullie: 'gaan', zij: 'gaan',
 };
 const zullenFormsBy: Record<TransformPronoun, string> = {
-  ik: 'zal', jij: 'zult', hij: 'zal', wij: 'zullen', jullie: 'zullen',
+  ik: 'zal', jij: 'zult', u: 'zult', hij: 'zal', wij: 'zullen', jullie: 'zullen', zij: 'zullen',
 };
 const auxiliaryForms: Record<'hebben' | 'zijn', Record<TransformPronoun, string>> = {
-  hebben: { ik: 'heb', jij: 'hebt', hij: 'heeft', wij: 'hebben', jullie: 'hebben' },
-  zijn: { ik: 'ben', jij: 'bent', hij: 'is', wij: 'zijn', jullie: 'zijn' },
+  hebben: { ik: 'heb', jij: 'hebt', u: 'hebt', hij: 'heeft', wij: 'hebben', jullie: 'hebben', zij: 'hebben' },
+  zijn: { ik: 'ben', jij: 'bent', u: 'bent', hij: 'is', wij: 'zijn', jullie: 'zijn', zij: 'zijn' },
 };
 
 /** Verbs where "gaan + infinitive" sounds wrong or odd; zullen is the natural future. */
@@ -784,7 +846,8 @@ function verbTransformExercises(pool: VocabularyItem[]): Exercise[] {
     const english = englishVerb(word);
 
     for (const pronoun of transformPronouns) {
-      const form = pronoun.key === 'jij' ? jijStatementForm(verb) : verb.present[pronoun.key];
+      const form =
+        pronoun.key === 'jij' || pronoun.key === 'u' ? jijStatementForm(verb) : verb.present[pronoun.key];
       const present = `${capitalize(pronoun.key)} ${form}.`;
       const withGaan = `${pronoun.key} ${gaanForms[pronoun.key]} ${verb.infinitive}`;
       const withZullen = `${pronoun.key} ${zullenFormsBy[pronoun.key]} ${verb.infinitive}`;
@@ -802,7 +865,11 @@ function verbTransformExercises(pool: VocabularyItem[]): Exercise[] {
         questionLanguage: 'nl',
         answer: {
           mode: 'text',
-          accept: gaanAllowed ? [withGaan, withZullen] : [withZullen],
+          accept: [
+            ...(gaanAllowed ? [withGaan] : []),
+            withZullen,
+            ...(pronoun.key === 'u' ? [`u zal ${verb.infinitive}`] : []),
+          ],
           display: futureDisplay,
         },
         hints: {
@@ -829,6 +896,13 @@ function verbTransformExercises(pool: VocabularyItem[]): Exercise[] {
 
       const aux = auxiliaryForms[verb.auxiliary][pronoun.key];
       const perfect = `${pronoun.key} ${aux} ${participle}`;
+      const alternatives = verb.auxiliaryAlso
+        ? [`${pronoun.key} ${auxiliaryForms[verb.auxiliaryAlso][pronoun.key]} ${participle}`]
+        : [];
+      // "u heeft" is as correct as "u hebt".
+      if (pronoun.key === 'u' && (verb.auxiliary === 'hebben' || verb.auxiliaryAlso === 'hebben')) {
+        alternatives.push(`u heeft ${participle}`);
+      }
       items.push({
         id: `tense:perfect:${word.id}:${pronoun.key}`,
         kind: 'tense',
@@ -838,11 +912,11 @@ function verbTransformExercises(pool: VocabularyItem[]): Exercise[] {
         prompt: 'Rewrite the sentence in the perfectum (present perfect).',
         question: present,
         questionLanguage: 'nl',
-        answer: { mode: 'text', accept: [perfect], display: `${capitalize(perfect)}.` },
+        answer: { mode: 'text', accept: [perfect, ...alternatives], display: `${capitalize(perfect)}.` },
         hints: {
           context: `Perfectum of “${verb.infinitive}”.`,
           translation: `${capitalize(pronoun.english)} ${pronoun.key === 'hij' ? 'has' : 'have'} … (${english}, a finished action).`,
-          grammar: `${verb.infinitive} takes “${verb.auxiliary}”. ${participleRule(verb)}`,
+          grammar: `${auxiliaryRule(verb)} ${participleRule(verb)}`,
           vocabulary: [`${verb.auxiliary}: ${aux}`, `participle: ${participle}`],
           example: `${capitalize(perfect)}.`,
         },
@@ -854,8 +928,11 @@ function verbTransformExercises(pool: VocabularyItem[]): Exercise[] {
               ? 'zijn is used for a change of place or state.'
               : 'Most verbs use hebben.'
           }`,
+          similar: alternatives.length ? alternatives.map((entry) => `${capitalize(entry)}.`) : undefined,
           commonMistakes: [
-            verb.auxiliary === 'zijn'
+            verb.auxiliaryAlso
+              ? (word.watchOut ?? auxiliaryRule(verb))
+              : verb.auxiliary === 'zijn'
               ? `~~${pronoun.key} ${auxiliaryForms.hebben[pronoun.key]} ${participle}~~ → ${perfect}.`
               : `~~${pronoun.key} ${auxiliaryForms.zijn[pronoun.key]} ${participle}~~ → ${perfect}.`,
             participleRule(verb),
@@ -874,6 +951,12 @@ let transformCache: Exercise[] | null = null;
 export function verbTransformPool(): Exercise[] {
   transformCache ??= verbTransformExercises(allVocabulary);
   return transformCache;
+}
+
+/** The classroom drill in its original order, one perfectum per verb and person. */
+export function classroomDrillExercises(): Exercise[] {
+  const byId = new Map(verbTransformPool().map((exercise) => [exercise.id, exercise]));
+  return classroomDrill.flatMap(({ verbId, pronoun }) => byId.get(`tense:perfect:${verbId}:${pronoun}`) ?? []);
 }
 
 /* -------------------------------------------------------------------- family */

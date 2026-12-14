@@ -81,7 +81,7 @@ export const exerciseSets: ExerciseSet[] = [
     tags: ['Tenses', 'Verbs'],
     instructions: [
       'Each exercise is either futurum (future) or perfectum (perfect tense).',
-      'Type the missing form, or pick the correct sentence when options are shown.',
+      'Type the missing form, rewrite the sentence, or pick the correct one when options are shown.',
       'The explanation gives the rule, the full corrected sentence and the trap behind the item.',
     ],
     trains: 'Future with gaan, zullen and the present, plus perfectum auxiliaries and participle order.',

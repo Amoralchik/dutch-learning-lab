@@ -985,6 +985,27 @@ export const grammarTopics: GrammarTopic[] = [
         ],
       },
       {
+        heading: 'Special participles: look for the pattern',
+        body: "Many common verbs have a special participle that you have to learn, but most fall into a few groups. ij becomes e (kijken, gekeken), ie becomes o (kiezen, gekozen), i becomes o (drinken, gedronken) and e becomes o (helpen, geholpen). Some verbs simply put ge- in front of the infinitive (komen, gekomen), and a small group ends in -ocht or -acht (kopen, gekocht; denken, gedacht). The word lists page has a ready-made list for each group.",
+        examples: [
+          {
+            nl: 'De kinderen hebben naar een film gekeken.',
+            en: 'The children have watched a film.',
+            note: 'ij becomes e: kijken, gekeken.',
+          },
+          {
+            nl: 'Wij hebben een liedje gezongen.',
+            en: 'We have sung a song.',
+            note: 'i becomes o: zingen, gezongen.',
+          },
+          {
+            nl: 'De postbode heeft een pakje gebracht.',
+            en: 'The postman has brought a parcel.',
+            note: 'Ends in -acht: brengen, gebracht.',
+          },
+        ],
+      },
+      {
         heading: 'Separable verbs: ge- inside the word',
         body: "With a separable verb, ge- does not go in front of the whole verb but between the prefix and the rest: aankomen gives aangekomen, opstaan gives opgestaan, aantrekken gives aangetrokken. In the sentence the participle still stands at the end: De trein is om negen uur aangekomen. Here zijn is the auxiliary, because arriving and getting up are movements and changes.",
         examples: [
