@@ -101,6 +101,7 @@ export const kindLabels: Record<ExerciseKind, string> = {
   listening: 'Listening Challenge',
   translation: 'Translation Challenge',
   situation: 'Situation Simulator',
+  module: 'Curriculum modules',
 };
 
 export function accuracyByKind(events: AttemptEvent[]): AccuracyRow[] {

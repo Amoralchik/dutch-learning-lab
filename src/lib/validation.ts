@@ -103,7 +103,46 @@ export function answerDisplay(spec: AnswerSpec): string {
       return spec.solution;
     case 'free':
       return spec.sample;
+    case 'match':
+      return spec.left.map((left, index) => `${left} – ${spec.right[spec.pairs[index] ?? -1] ?? '?'}`).join(' · ');
+    case 'sort':
+      return spec.buckets
+        .map((bucket, bucketIndex) => {
+          const members = spec.items.filter((_, index) => spec.solution[index] === bucketIndex);
+          return `${bucket}: ${members.join(', ')}`;
+        })
+        .join(' · ');
   }
+}
+
+/** True when every slot of a match/sort answer has been filled in. */
+export function arrangementComplete(spec: AnswerSpec, slots: string[]): boolean {
+  if (spec.mode === 'match') return spec.left.every((_, index) => (slots[index] ?? '') !== '');
+  if (spec.mode === 'sort') return spec.items.every((_, index) => (slots[index] ?? '') !== '');
+  return slots.length > 0;
+}
+
+/** Human-readable version of what the learner arranged. */
+export function describeArrangement(spec: AnswerSpec, slots: string[]): string {
+  if (spec.mode === 'match') {
+    return spec.left.map((left, index) => `${left} – ${spec.right[Number(slots[index])] ?? '?'}`).join(' · ');
+  }
+  if (spec.mode === 'sort') {
+    return spec.buckets
+      .map((bucket, bucketIndex) => {
+        const members = spec.items.filter((_, index) => slots[index] === String(bucketIndex));
+        return `${bucket}: ${members.join(', ') || '—'}`;
+      })
+      .join(' · ');
+  }
+  return slots.join(' ');
+}
+
+/** Which slots of a match/sort answer are right, for per-card feedback. */
+export function arrangementResults(spec: AnswerSpec, slots: string[]): boolean[] {
+  if (spec.mode === 'match') return spec.pairs.map((partner, index) => slots[index] === String(partner));
+  if (spec.mode === 'sort') return spec.solution.map((bucket, index) => slots[index] === String(bucket));
+  return [];
 }
 
 export function validateText(raw: string, spec: Extract<AnswerSpec, { mode: 'text' }>): ValidationResult {
@@ -192,6 +231,19 @@ export function validateAnswer(
       status: correct ? 'correct' : 'incorrect',
       expected: spec.options[spec.correct] ?? '',
       given: Number.isInteger(index) ? (spec.options[index] ?? '—') : '—',
+    };
+  }
+
+  if (spec.mode === 'match' || spec.mode === 'sort') {
+    const slots = Array.isArray(input) ? input : typeof input === 'string' ? input.split('|') : [];
+    const results = arrangementResults(spec, slots);
+    const right = results.filter(Boolean).length;
+    const correct = results.length > 0 && right === results.length;
+    return {
+      status: correct ? 'correct' : 'incorrect',
+      expected: answerDisplay(spec),
+      given: describeArrangement(spec, slots),
+      reason: correct ? undefined : `${right} of ${results.length} ${spec.mode === 'match' ? 'pairs' : 'cards'} in the right place.`,
     };
   }
 

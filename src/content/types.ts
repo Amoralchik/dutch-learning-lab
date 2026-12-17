@@ -168,7 +168,8 @@ export type ExerciseKind =
   | 'article'
   | 'listening'
   | 'translation'
-  | 'situation';
+  | 'situation'
+  | 'module';
 
 export type AssistanceLevel = 0 | 1 | 2 | 3;
 
@@ -197,6 +198,24 @@ export type AnswerSpec =
       solution: string;
       /** Alternative correct orderings. */
       accept?: string[];
+    }
+  | {
+      mode: 'match';
+      /** Left column, in display order. */
+      left: string[];
+      /** Right column, in display order (already shuffled deterministically). */
+      right: string[];
+      /** For every left entry, the index of its partner in `right`. */
+      pairs: number[];
+    }
+  | {
+      mode: 'sort';
+      /** Cards the learner drags into a bucket, in display order. */
+      items: string[];
+      /** Bucket labels, e.g. ["de", "het"] or ["hebben", "zijn"]. */
+      buckets: string[];
+      /** For every item, the index of its correct bucket. */
+      solution: number[];
     }
   | {
       mode: 'free';
@@ -255,6 +274,58 @@ export interface Exercise {
   explanation: InlineExplanation;
   /** Extra context shown after answering. */
   takeaway?: string;
+  /** Two pictures shown side by side (picture comparison exercises). */
+  comparison?: ComparisonPanel[];
+  /** Present on exercises that belong to a curriculum module. */
+  curriculum?: CurriculumMeta;
+  /** Figure/ground picture for preposition exercises. */
+  scene?: {
+    figure: string;
+    ground: string;
+    ground2?: string;
+    relation: 'in' | 'op' | 'onder' | 'naast' | 'achter' | 'voor' | 'tussen' | 'boven' | 'tegen';
+  };
+}
+
+export interface ComparisonPanel {
+  illustration: Illustration;
+  label: string;
+  /** Short facts printed under the picture, e.g. "€ 300 000" or "3 kamers". */
+  facts?: string[];
+}
+
+export type ExerciseFormat =
+  | 'image-to-word'
+  | 'multiple-choice'
+  | 'fill-blank'
+  | 'word-transformation'
+  | 'sentence-construction'
+  | 'drag-drop'
+  | 'matching-pairs'
+  | 'family-tree'
+  | 'picture-comparison'
+  | 'verb-conjugation'
+  | 'grammar-correction'
+  | 'contextual-production';
+
+/** 1 = basis, 2 = gevorderd, 3 = uitdaging. */
+export type Difficulty = 1 | 2 | 3;
+
+export interface CurriculumMeta {
+  moduleId: string;
+  topicId: string;
+  /** Curriculum rule this exercise practises; also used as the grammar SRS key. */
+  ruleId: string;
+  /** Learning-path step, e.g. "stam" or "participium". */
+  stepId: string;
+  format: ExerciseFormat;
+  difficulty: Difficulty;
+  /** Whether the item itself comes from the workbook or was written for the app. */
+  origin: 'workbook' | 'generated';
+  /** Human-readable source reference, e.g. "NT2 Niveau 1.2 · Grammatica p. 14, nr. 9". */
+  sourceRef?: string;
+  /** Set when the source was unclear and the item should be checked by a person. */
+  needsReview?: string;
 }
 
 export interface ExerciseSet {

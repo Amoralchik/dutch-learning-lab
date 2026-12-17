@@ -14,7 +14,7 @@ import {
   type SrsCard,
 } from './progress';
 import { uid, clamp } from './utils';
-import { validateAnswer, answerDisplay } from './validation';
+import { validateAnswer, answerDisplay, arrangementComplete, describeArrangement } from './validation';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -28,6 +28,12 @@ export interface Settings {
   speechRate: number;
   soundEffects: boolean;
   reduceMotion: boolean;
+  /** Curriculum stages: all open, or guided (later stages recommended after earlier ones). */
+  progression: 'open' | 'guided';
+  /** Guided mode: share of a stage's exercises solved before the next stage is recommended. */
+  stageThreshold: number;
+  /** Highest curriculum difficulty to include in module sessions (1–3). */
+  maxDifficulty: 1 | 2 | 3;
 }
 
 export interface Profile {
@@ -71,6 +77,9 @@ export const defaultSettings: Settings = {
   speechRate: 0.95,
   soundEffects: true,
   reduceMotion: false,
+  progression: 'guided',
+  stageThreshold: 0.6,
+  maxDifficulty: 3,
 };
 
 function defaultState(): AppState {
@@ -486,11 +495,12 @@ export function submitAnswer(): void {
   if (!item || !exercise || item.state.submitted) return;
 
   const mode = exercise.answer.mode;
-  const input =
-    mode === 'choice' ? item.state.choice : mode === 'tokens' ? item.state.tokens : item.state.input;
+  const usesSlots = mode === 'tokens' || mode === 'match' || mode === 'sort';
+  const input = mode === 'choice' ? item.state.choice : usesSlots ? item.state.tokens : item.state.input;
   if (
     (mode === 'choice' && input === null) ||
     (mode === 'tokens' && (item.state.tokens.length === 0)) ||
+    ((mode === 'match' || mode === 'sort') && !arrangementComplete(exercise.answer, item.state.tokens)) ||
     (mode === 'text' && String(input).trim() === '') ||
     (mode === 'free' && String(input).trim() === '')
   ) {
@@ -529,6 +539,8 @@ export function submitAnswer(): void {
         level: exercise.level,
         vocabIds: exercise.vocabIds,
         topicId: exercise.topicId,
+        moduleId: exercise.curriculum?.moduleId,
+        format: exercise.curriculum?.format,
         assistance,
         revealed: false,
         firstTryCorrect: true,
@@ -598,6 +610,8 @@ export function submitAnswer(): void {
         level: exercise.level,
         vocabIds: exercise.vocabIds,
         topicId: exercise.topicId,
+        moduleId: exercise.curriculum?.moduleId,
+        format: exercise.curriculum?.format,
         assistance,
         revealed: false,
         firstTryCorrect: false,
@@ -661,6 +675,8 @@ export function revealAnswer(): void {
         level: exercise.level,
         vocabIds: exercise.vocabIds,
         topicId: exercise.topicId,
+        moduleId: exercise.curriculum?.moduleId,
+        format: exercise.curriculum?.format,
         assistance: helpLevelUsed(item.state),
         revealed: true,
         firstTryCorrect: false,
@@ -709,7 +725,9 @@ export function confirmReview(accepted: boolean): void {
       ? String(item.state.choice ?? '')
       : mode === 'tokens'
         ? item.state.tokens.join(' ')
-        : item.state.input;
+        : mode === 'match' || mode === 'sort'
+          ? describeArrangement(exercise.answer, item.state.tokens)
+          : item.state.input;
 
   if (!accepted) {
     updateCurrentItem((stateItem) => ({
@@ -729,6 +747,8 @@ export function confirmReview(accepted: boolean): void {
         level: exercise.level,
         vocabIds: exercise.vocabIds,
         topicId: exercise.topicId,
+        moduleId: exercise.curriculum?.moduleId,
+        format: exercise.curriculum?.format,
         assistance: helpLevelUsed(item.state),
         revealed: false,
         firstTryCorrect: false,
@@ -783,6 +803,8 @@ export function confirmReview(accepted: boolean): void {
       level: exercise.level,
       vocabIds: exercise.vocabIds,
       topicId: exercise.topicId,
+      moduleId: exercise.curriculum?.moduleId,
+      format: exercise.curriculum?.format,
       assistance,
       revealed: false,
       firstTryCorrect: true,

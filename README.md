@@ -121,14 +121,22 @@ src/
 │   ├── exercises.ts         # hand-authored translation / situation / sentence seeds
 │   ├── familyTree.ts        # tree + generated family questions
 │   ├── games.ts             # game metadata and instructions
+│   ├── curriculum/          # NT2 1.2 curriculum: 8 modules, 5 stages (see below)
+│   │   ├── types.ts         # CurriculumModule, CurriculumRule, ExerciseDef, ReviewItem…
+│   │   ├── workbook.ts      # literal workbook transcriptions + manual-review log
+│   │   ├── helpers.ts       # typed answer builders (text, choice, tokens, match, sort, free)
+│   │   ├── modules/*.ts     # one file per module: rules, topics, path, exercises
+│   │   └── index.ts         # stages, modules, rule/module lookups, review items
 │   └── index.ts             # single entry point, deduplicated by id
 ├── engine/
-│   └── exercises.ts         # turns content into pools, selection, review sessions
+│   ├── exercises.ts         # turns content into pools, selection, review sessions
+│   └── curriculum.ts        # compiles ExerciseDefs to Exercises, filters, progressive sessions
 ├── lib/
 │   ├── store.ts             # persisted state + actions (useSyncExternalStore)
 │   ├── progress.ts          # scoring, SM-2, mastery
 │   ├── validation.ts        # normalisation, fuzzy matching, alternatives, review
 │   ├── stats.ts             # every derived statistic
+│   ├── curriculumStats.ts   # per module/rule/format/word accuracy, weak areas, recommendations
 │   ├── sessions.ts          # session launchers used by pages
 │   ├── audio.ts             # Dutch speech synthesis + UI tones
 │   └── utils.ts             # dates, seeded random, helpers
@@ -156,6 +164,22 @@ Validation accepts:
 - near-misses (small edit distance) send the answer to **review**, where you decide whether it was acceptable, instead of failing it
 - open production answers are checked on key words; if all are present but the phrasing differs, you confirm it yourself
 
+### Curriculum
+
+`/curriculum` organises the NT2 Niveau 1.2 material into eight modules across five stages: nouns and articles; family, house and prepositions; negation, weather and modals; comparatives; perfectum. Stages are never locked. *Guided* progression only changes which stage is **recommended**, at a configurable threshold. Each module has:
+
+- objectives
+- a learning path, for example infinitief → stam → participium → hebben/zijn → zin
+- rules with expandable explanations: rule, when, how, examples, common mistakes, exceptions, related topics
+- vocabulary with mastery
+- exercises at three difficulty levels
+
+There are twelve reusable exercise formats: image-to-word, multiple choice, fill in the blank, word transformation, sentence construction, drag and drop, matching pairs, family tree, picture comparison, verb conjugation, grammar correction and contextual production. Every exercise compiles to the normal `Exercise` type, so the session player, scoring, SRS, review and mistake pools all work unchanged. The rule id is the exercise's `topicId`, which makes every rule a grammar SRS card.
+
+Every module, rule and exercise records its source: `workbook` (with section and page) or `generated`. The **Sources & review** page shows the literal transcriptions next to a log of anything that needs a human check, such as handwriting that disagrees with the print, missing rows and unclear instructions. Handwritten answers on the workbook photos were checked against the printed columns rather than copied.
+
+To add a curriculum exercise, add an `ExerciseDef` to the module file using the helpers in `curriculum/helpers.ts`. `curriculum.test.ts` checks that every exercise is solvable by its own answer key.
+
 ### Persistence
 
 One versioned key: `dll:v1:state` (localStorage). It contains the profile, settings, SRS cards, answer log (capped at 4,000 events), the active session snapshot and the completed-session count. A refresh resumes the exact session, including typed input. Settings → *Your data* exports/imports a JSON backup and can reset progress without touching preferences.
@@ -173,6 +197,7 @@ One versioned key: `dll:v1:state` (localStorage). It contains the profile, setti
 
 ## Known limits
 
+- Only the Perfectum module is transcribed from the workbook (special-verb list, participle patterns, table p. 14–15 rows 9–24, classroom drill). The other seven modules are marked *generated* until their workbook pages are transcribed.
 - **B1** is modelled in the types and the level selector but has no content yet; the app says so rather than offering an empty mode.
 - Listening uses the operating system's Dutch voice. If none is installed, the browser reads Dutch with a foreign accent; the app shows a warning.
 - Illustrations are locally rendered gradient scenes with emoji glyphs, not stock photos or an image CDN.

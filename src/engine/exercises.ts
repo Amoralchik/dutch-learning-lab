@@ -2,6 +2,7 @@
  * The exercise engine turns structured content into playable exercises.
  * Games never hard-code their content: they request a pool by kind.
  */
+import { curriculumExercises } from './curriculum';
 import type {
   CEFRLevel,
   CategoryId,
@@ -1182,6 +1183,7 @@ const builders: Record<ExerciseKind, () => Exercise[]> = {
   listening: () => listeningExercises(allVocabulary),
   translation: translationExercises,
   situation: situationExercises,
+  module: () => curriculumExercises(),
 };
 
 export function poolFor(kind: ExerciseKind): Exercise[] {

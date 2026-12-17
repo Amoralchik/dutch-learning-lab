@@ -41,6 +41,10 @@ export interface AttemptEvent {
   elapsedMs: number;
   answer: string;
   expected: string;
+  /** Curriculum module, when the exercise belongs to one. */
+  moduleId?: string;
+  /** Curriculum exercise format (image-to-word, drag-drop, …). */
+  format?: string;
 }
 
 export interface SessionItemState {
