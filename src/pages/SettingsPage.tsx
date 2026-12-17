@@ -237,6 +237,50 @@ export function SettingsPage() {
         </Card>
 
         <Card className="p-5">
+          <SectionTitle>Curriculum progression</SectionTitle>
+          <p className="text-[12.5px] leading-relaxed text-muted">
+            Stages are never locked. Guided mode recommends the next stage once the previous one
+            reaches the threshold; open mode recommends everything.
+          </p>
+          <div className="mt-3 space-y-3">
+            <Segmented
+              label="Stage progression"
+              size="sm"
+              value={state.settings.progression}
+              onChange={(value) => updateSettings({ progression: value })}
+              options={[
+                { value: 'guided', label: 'Guided' },
+                { value: 'open', label: 'Open' },
+              ]}
+            />
+            <div>
+              <p className="label-mono mb-1 text-faint">Recommend the next stage at</p>
+              <Segmented
+                label="Stage threshold"
+                size="sm"
+                value={String(state.settings.stageThreshold)}
+                onChange={(value) => updateSettings({ stageThreshold: Number(value) })}
+                options={['0.4', '0.6', '0.8'].map((value) => ({ value, label: `${Math.round(Number(value) * 100)}%` }))}
+              />
+            </div>
+            <div>
+              <p className="label-mono mb-1 text-faint">Highest difficulty in sessions</p>
+              <Segmented
+                label="Maximum difficulty"
+                size="sm"
+                value={String(state.settings.maxDifficulty)}
+                onChange={(value) => updateSettings({ maxDifficulty: Number(value) as 1 | 2 | 3 })}
+                options={[
+                  { value: '1', label: 'Basis' },
+                  { value: '2', label: 'Gevorderd' },
+                  { value: '3', label: 'Uitdaging' },
+                ]}
+              />
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-5">
           <SectionTitle>Audio</SectionTitle>
           <div className="divide-y divide-line">
             <Toggle

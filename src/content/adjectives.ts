@@ -379,13 +379,13 @@ export const adjectives: AdjectiveEntry[] = [
     english: 'quiet',
     inflected: 'stille',
     comparative: 'stiller',
-    superlative: 'het stilste',
+    superlative: 'het stilst',
     comparativeExample: {
       nl: 'De bibliotheek is stiller dan het café.',
       en: 'The library is quieter than the café.',
     },
     superlativeExample: {
-      nl: 'Deze kamer is het stilste van het huis.',
+      nl: 'Deze kamer is de stilste van het huis.',
       en: 'This room is the quietest in the house.',
     },
   },

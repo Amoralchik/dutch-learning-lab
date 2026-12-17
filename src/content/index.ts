@@ -18,6 +18,7 @@ import { motionVocabulary } from './vocabulary.motion';
 import { prepositionsVocabulary } from './vocabulary.prepositions';
 import { adjectivesVocabulary } from './vocabulary.adjectives';
 import { extrasVocabulary } from './vocabulary.extras';
+import { curriculumVocabulary } from './vocabulary.curriculum';
 import { grammarTopics } from './grammar';
 import { adjectives } from './adjectives';
 
@@ -40,6 +41,7 @@ const vocabularyGroups: VocabularyItem[][] = [
   prepositionsVocabulary,
   adjectivesVocabulary,
   extrasVocabulary,
+  curriculumVocabulary,
 ];
 
 /** Deduplicated once at module load; duplicates would break SRS keys. */

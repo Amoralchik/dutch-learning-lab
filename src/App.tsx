@@ -12,6 +12,9 @@ import { GrammarDetailPage } from './pages/GrammarDetailPage';
 import { ReviewPage } from './pages/ReviewPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SessionPage } from './pages/SessionPage';
+import { CurriculumPage } from './pages/CurriculumPage';
+import { ModulePage } from './pages/ModulePage';
+import { CurriculumSourcesPage } from './pages/CurriculumSourcesPage';
 import { useTheme } from './lib/useTheme';
 import { ButtonLink } from './components/ui/primitives';
 
@@ -72,6 +75,9 @@ export function App() {
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="learn" element={<LearnPage />} />
+          <Route path="curriculum" element={<CurriculumPage />} />
+          <Route path="curriculum/sources" element={<CurriculumSourcesPage />} />
+          <Route path="curriculum/:moduleId" element={<ModulePage />} />
           <Route path="play/:gameId" element={<GamePage />} />
           <Route path="vocabulary" element={<VocabularyPage />} />
           <Route path="vocabulary/:wordId" element={<WordDetailPage />} />

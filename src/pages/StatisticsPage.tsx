@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { allVocabulary, grammarTopics, vocabularyById } from '../content';
 import { useAppState } from '../lib/store';
+import { CurriculumStatsSection } from '../components/curriculum/CurriculumStatsSection';
 import {
   accuracyByKind,
   accuracyByTopic,
@@ -422,6 +423,8 @@ export function StatisticsPage() {
           )}
         </Card>
       </div>
+
+      <CurriculumStatsSection />
     </div>
   );
 }

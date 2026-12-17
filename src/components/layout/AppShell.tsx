@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  Route,
   BarChart3,
   BookOpen,
   Flame,
@@ -25,6 +26,7 @@ import { Modal } from '../ui/Modal';
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/learn', label: 'Learn', icon: GraduationCap },
+  { to: '/curriculum', label: 'Curriculum', icon: Route },
   { to: '/vocabulary', label: 'Vocabulary', icon: BookOpen },
   { to: '/lists', label: 'Word lists', icon: ListChecks },
   { to: '/grammar', label: 'Grammar', icon: Languages },
@@ -36,7 +38,7 @@ const navItems = [
 const mobileItems = [
   { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
   { to: '/learn', label: 'Learn', icon: GraduationCap },
-  { to: '/vocabulary', label: 'Words', icon: BookOpen },
+  { to: '/curriculum', label: 'Course', icon: Route },
   { to: '/review', label: 'Review', icon: RotateCcw },
   { to: '/statistics', label: 'Stats', icon: BarChart3 },
 ];

@@ -84,7 +84,7 @@ export function closestReference(spec: AnswerSpec, given: string): string {
 
 /** Build the diff shown in the feedback panel, or null when it would not help. */
 export function answerDiff(spec: AnswerSpec, given: string): DiffPart[] | null {
-  if (spec.mode === 'choice') return null;
+  if (spec.mode === 'choice' || spec.mode === 'match' || spec.mode === 'sort') return null;
   const normalized = normalizeAnswer(given);
   if (!normalized) return null;
   const reference = closestReference(spec, given);

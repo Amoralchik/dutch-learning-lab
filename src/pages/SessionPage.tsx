@@ -33,6 +33,12 @@ import { FamilyTree } from '../components/session/FamilyTree';
 import { AudioButton, VoiceNotice } from '../components/ui/AudioButton';
 import { SessionResults } from './SessionResults';
 import { playFeedbackSound, stopSpeaking } from '../lib/audio';
+import { arrangementComplete } from '../lib/validation';
+import { moduleById, ruleById } from '../content/curriculum';
+import { formatLabels, difficultyLabels } from '../engine/curriculum';
+import { PictureComparison, PrepositionScene } from '../components/curriculum/Visuals';
+import { CurriculumRuleModal } from '../components/curriculum/CurriculumRuleModal';
+import { ReviewFlag } from '../components/curriculum/SourceTag';
 
 export function SessionPage() {
   const state = useAppState();
@@ -116,6 +122,10 @@ function SessionRunner({ session }: { session: SessionState }) {
         event.preventDefault();
         submitAnswer();
       }
+      if ((mode === 'match' || mode === 'sort') && event.key === 'Enter' && arrangementComplete(exercise.answer, item.tokens)) {
+        event.preventDefault();
+        submitAnswer();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -138,10 +148,15 @@ function SessionRunner({ session }: { session: SessionState }) {
     !item.revealed &&
     ((mode === 'choice' && item.choice !== null) ||
       (mode === 'tokens' && item.tokens.length > 0) ||
+      ((mode === 'match' || mode === 'sort') && arrangementComplete(exercise.answer, item.tokens)) ||
       ((mode === 'text' || mode === 'free') && item.input.trim().length > 0));
 
   const currentLevel = session.assistance;
-  const explanationUnlocked = currentLevel >= 2 || item.submitted;
+  const meta = exercise.curriculum;
+  const curriculumRule = meta ? ruleById.get(meta.ruleId) : undefined;
+  const curriculumModule = meta ? moduleById.get(meta.moduleId) : undefined;
+  // Curriculum rules can always be opened, before or after answering; before answering it counts as guided help.
+  const explanationUnlocked = currentLevel >= 2 || item.submitted || Boolean(curriculumRule);
   const correctSoFar = session.items.filter((entry) => entry.state.status === 'correct').length;
 
   return (
@@ -220,8 +235,24 @@ function SessionRunner({ session }: { session: SessionState }) {
         <div className="rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-6 animate-rise">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="brand">{gameForKind(exercise.kind)?.title ?? game?.title ?? session.kind}</Badge>
-              {exercise.topicId ? (
+              {meta && curriculumModule ? (
+                <>
+                  <Link to={`/curriculum/${meta.moduleId}`}>
+                    <Badge tone="brand">{curriculumModule.title}</Badge>
+                  </Link>
+                  <Badge tone="neutral">{formatLabels[meta.format]}</Badge>
+                  <Badge tone="neutral">{difficultyLabels[meta.difficulty]}</Badge>
+                </>
+              ) : (
+                <Badge tone="brand">{gameForKind(exercise.kind)?.title ?? game?.title ?? session.kind}</Badge>
+              )}
+              {curriculumRule ? (
+                <Link to={`/curriculum/${curriculumRule.moduleId}#${curriculumRule.id}`}>
+                  <Badge tone="blue">
+                    <BookOpen className="h-3 w-3" /> {curriculumRule.title}
+                  </Badge>
+                </Link>
+              ) : exercise.topicId ? (
                 <Link to={`/grammar/${exercise.topicId}`}>
                   <Badge tone="blue">
                     <BookOpen className="h-3 w-3" /> {grammarTitle(exercise.topicId)}
@@ -241,8 +272,12 @@ function SessionRunner({ session }: { session: SessionState }) {
                   !explanationUnlocked
                     ? 'Switch to guided learning to open explanations before answering'
                     : item.submitted
-                      ? 'Why this answer?'
-                      : 'Open the explanation (caps this answer at 60 pts)'
+                      ? curriculumRule
+                        ? `Rule: ${curriculumRule.title}`
+                        : 'Why this answer?'
+                      : curriculumRule
+                        ? `Open the rule “${curriculumRule.title}” (caps this answer at 60 pts)`
+                        : 'Open the explanation (caps this answer at 60 pts)'
                 }
                 disabled={!explanationUnlocked}
                 onClick={() => {
@@ -280,7 +315,19 @@ function SessionRunner({ session }: { session: SessionState }) {
             </div>
           ) : null}
 
-          {exercise.kind === 'family' ? (
+          {exercise.scene ? (
+            <div className="mt-4">
+              <PrepositionScene scene={exercise.scene} />
+            </div>
+          ) : null}
+
+          {exercise.comparison?.length ? (
+            <div className="mt-4">
+              <PictureComparison panels={exercise.comparison} />
+            </div>
+          ) : null}
+
+          {exercise.kind === 'family' || meta?.format === 'family-tree' ? (
             <div className="mt-4">
               <FamilyTree
                 question={exercise.question}
@@ -294,7 +341,7 @@ function SessionRunner({ session }: { session: SessionState }) {
             <div className="mt-4">
               <IllustrationSequence items={exercise.sequence} />
             </div>
-          ) : exercise.illustration && exercise.kind !== 'family' ? (
+          ) : exercise.illustration && exercise.kind !== 'family' && meta?.format !== 'family-tree' ? (
             <div
               className={cn(
                 'mx-auto mt-4',
@@ -314,13 +361,22 @@ function SessionRunner({ session }: { session: SessionState }) {
             <p
               lang={exercise.questionLanguage === 'nl' ? 'nl' : undefined}
               className={cn(
-                'mt-4 text-pretty text-[21px] leading-snug text-ink',
+                'mt-4 whitespace-pre-line text-pretty text-[21px] leading-snug text-ink',
                 exercise.kind === 'sentence' || exercise.kind === 'translation'
                   ? 'font-medium'
                   : '',
               )}
             >
               {exercise.question}
+            </p>
+          ) : null}
+
+          {meta ? (
+            <p className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] text-faint">
+              <span className={meta.origin === 'workbook' ? 'text-teal' : undefined}>
+                {meta.origin === 'workbook' ? `Workbook · ${meta.sourceRef ?? ''}` : 'Generated exercise'}
+              </span>
+              {meta.needsReview ? <ReviewFlag note={meta.needsReview} /> : null}
             </p>
           ) : null}
 
@@ -337,7 +393,9 @@ function SessionRunner({ session }: { session: SessionState }) {
               <p className="text-[11px] text-faint">
                 {mode === 'choice'
                   ? 'Press 1–4 to choose · Enter to check'
-                  : mode === 'tokens'
+                  : mode === 'match' || mode === 'sort'
+                    ? 'Place every card, then check'
+                    : mode === 'tokens'
                     ? 'Build the sentence, then check'
                     : 'Enter to check · a wrong first try earns 0 pts, but you can retry'}
               </p>
@@ -374,11 +432,21 @@ function SessionRunner({ session }: { session: SessionState }) {
         </div>
       </main>
 
-      <ExplanationModal
-        exercise={exercise}
-        open={explanationOpen}
-        onClose={() => setExplanationOpen(false)}
-      />
+      {curriculumRule ? (
+        <CurriculumRuleModal
+          exercise={exercise}
+          rule={curriculumRule}
+          submitted={item.submitted}
+          open={explanationOpen}
+          onClose={() => setExplanationOpen(false)}
+        />
+      ) : (
+        <ExplanationModal
+          exercise={exercise}
+          open={explanationOpen}
+          onClose={() => setExplanationOpen(false)}
+        />
+      )}
     </div>
   );
 }

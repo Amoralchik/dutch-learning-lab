@@ -13,6 +13,7 @@ import { getState, setListLastPractice, startSession } from './store';
 import { outstandingMistakeIds } from './stats';
 import { buildListSession, MIXED_PRACTICE, practiceTypeById } from '../engine/listPractice';
 import { shuffle } from './utils';
+import { buildCurriculumSession, filterCurriculum, type CurriculumSessionOptions } from '../engine/curriculum';
 import type { SessionState } from './progress';
 
 function state() {
@@ -123,4 +124,31 @@ export function launchClassroomDrill(): SessionState | null {
 export function launchWordSession(wordId: string): SessionState | null {
   const exercises = allExercises().filter((exercise) => exercise.vocabIds.includes(wordId));
   return beginSession('Word practice', 'word', shuffle(exercises).slice(0, 6));
+}
+
+/**
+ * Curriculum session. Exercises not yet solved come first, and the learner's
+ * maximum difficulty applies unless the caller pins a difficulty.
+ */
+export function launchCurriculumSession(
+  title: string,
+  options: CurriculumSessionOptions = {},
+): SessionState | null {
+  const current = state();
+  const solved = new Set(current.events.filter((event) => event.solved).map((event) => event.exerciseId));
+  const unsolved = filterCurriculum(options)
+    .filter((exercise) => !solved.has(exercise.id))
+    .map((exercise) => exercise.id);
+  const build = (maxDifficulty?: 1 | 2 | 3) =>
+    buildCurriculumSession({
+      limit: current.settings.sessionLength,
+      seed: Date.now(),
+      maxDifficulty,
+      ...options,
+      prefer: [...(options.prefer ?? []), ...unsolved],
+    });
+  let exercises = build(options.difficulty ? undefined : current.settings.maxDifficulty);
+  // A difficulty cap must never leave a targeted session empty.
+  if (!exercises.length) exercises = build(undefined);
+  return beginSession(title, 'curriculum', exercises);
 }

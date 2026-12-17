@@ -1,7 +1,7 @@
 import { CheckCircle2, Info, XCircle, AlertTriangle, ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
 import type { Exercise } from '../../content/types';
 import type { SessionItemState } from '../../lib/progress';
-import { answerDisplay, validateAnswer } from '../../lib/validation';
+import { answerDisplay, describeArrangement, validateAnswer } from '../../lib/validation';
 import { answerDiff, type DiffPart } from '../../lib/diff';
 import { confirmReview, retryAnswer, useAppState } from '../../lib/store';
 import { Button } from '../ui/primitives';
@@ -61,7 +61,9 @@ export function FeedbackPanel({
       ? (exercise.answer.options[item.choice ?? -1] ?? '—')
       : exercise.answer.mode === 'tokens'
         ? item.tokens.join(' ')
-        : item.input;
+        : exercise.answer.mode === 'match' || exercise.answer.mode === 'sort'
+          ? describeArrangement(exercise.answer, item.tokens)
+          : item.input;
   const diff =
     item.status === 'correct' || item.revealed || !item.submitted
       ? null
@@ -69,7 +71,12 @@ export function FeedbackPanel({
   // The validator explains some mistakes (wrong article, wrong auxiliary, missing key words).
   const reason =
     item.status === 'incorrect' && !item.revealed && !item.selfAssessed && exercise.answer.mode !== 'choice'
-      ? validateAnswer(exercise.answer, exercise.answer.mode === 'tokens' ? item.tokens : item.input).reason
+      ? validateAnswer(
+          exercise.answer,
+          exercise.answer.mode === 'tokens' || exercise.answer.mode === 'match' || exercise.answer.mode === 'sort'
+            ? item.tokens
+            : item.input,
+        ).reason
       : undefined;
 
   if (item.status === 'review') {

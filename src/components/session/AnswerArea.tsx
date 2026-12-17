@@ -5,6 +5,7 @@ import type { SessionItemState } from '../../lib/progress';
 import { updateAnswer, submitAnswer } from '../../lib/store';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/primitives';
+import { MatchAnswer, SortAnswer } from '../curriculum/ArrangementAnswer';
 
 export function AnswerArea({
   exercise,
@@ -23,6 +24,14 @@ export function AnswerArea({
       target?.focus();
     }
   }, [exercise.id, exercise.answer.mode]);
+
+  if (exercise.answer.mode === 'match') {
+    return <MatchAnswer key={exercise.id} spec={exercise.answer} item={item} />;
+  }
+
+  if (exercise.answer.mode === 'sort') {
+    return <SortAnswer key={exercise.id} spec={exercise.answer} item={item} />;
+  }
 
   if (exercise.answer.mode === 'choice') {
     const spec = exercise.answer;
