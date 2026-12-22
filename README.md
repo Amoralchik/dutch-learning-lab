@@ -44,7 +44,7 @@ The cap applies **only to hints you actually open**. If you choose level 3 but a
 An SM-2-inspired scheduler, deliberately transparent:
 
 - quality from the first attempt: no help `5`, context hint `4`, guided `3`, retry `2`, wrong/revealed `0`
-- success intervals: `1 day → 3 days → interval × ease`
+- success intervals: `1 day → 3 days → interval × ease`; they grow only when the card is due, so extra practice is counted but never speeds up mastery
 - ease moves between `1.3` and `2.8`; a lapse resets repetitions and schedules the card for tomorrow
 - mastery: *New → Learning → Practicing → Familiar → Mastered*, based on repeated success over time, not a single correct answer
 - "Daily Review" pulls due cards first, then new material, and every exercise in it updates the schedule

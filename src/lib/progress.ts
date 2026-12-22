@@ -203,6 +203,10 @@ export function createCard(key: string, type: SrsCard['type'], now = Date.now())
 /**
  * SM-2 inspired scheduler. Transparent on purpose: a failed item comes back
  * tomorrow, success grows the interval 1 → 3 → interval × ease.
+ *
+ * Practice before the due date is counted but cannot grow the interval, so
+ * repeating a word or rule in one sitting never adds up to mastery. A mistake
+ * always resets the card, but repeated mistakes before the next review are one lapse.
  */
 export function reviewCard(card: SrsCard, quality: number, now = Date.now()): SrsCard {
   const today = dayKey(now);
@@ -211,14 +215,24 @@ export function reviewCard(card: SrsCard, quality: number, now = Date.now()): Sr
     totalReviews: card.totalReviews + 1,
     lastReviewed: today,
   };
+  const early = card.totalReviews > 0 && !isDue(card, now);
 
   if (quality < 3) {
+    if (early && card.reps === 0) {
+      updated.wrong = card.wrong + 1;
+      return updated;
+    }
     updated.reps = 0;
     updated.lapses = card.lapses + 1;
     updated.intervalDays = 1;
     updated.wrong = card.wrong + 1;
     updated.ease = clamp(Number((card.ease - 0.2).toFixed(2)), 1.3, 2.8);
     updated.due = dayKey(addDays(today, 1));
+    return updated;
+  }
+
+  if (early) {
+    updated.correct = card.correct + 1;
     return updated;
   }
 
@@ -238,6 +252,40 @@ export function reviewCard(card: SrsCard, quality: number, now = Date.now()): Sr
   );
   updated.due = dayKey(addDays(today, interval));
   return updated;
+}
+
+/**
+ * Recalculates cards by replaying the answer log through the current scheduler.
+ * Every logged event is exactly one review, so a card is replaced only when the
+ * log still holds all of its reviews; cards with trimmed history stay as they are.
+ */
+export function rebuildCards(
+  cards: Record<string, SrsCard>,
+  events: AttemptEvent[],
+): Record<string, SrsCard> {
+  const replayed: Record<string, SrsCard> = {};
+  for (const event of events) {
+    if (!event || typeof event.at !== 'number' || !Array.isArray(event.vocabIds)) continue;
+    // Retries and self-corrections patch `solved` later, but never `firstTryCorrect`.
+    const quality = event.firstTryCorrect
+      ? qualityFor({ firstTryCorrect: true, solved: true, assistance: event.assistance, revealed: false })
+      : 0;
+    const keys = event.topicId ? [...event.vocabIds, event.topicId] : event.vocabIds;
+    for (const key of keys) {
+      const existing = cards[key];
+      if (!existing) continue;
+      const card = replayed[key] ?? createCard(key, existing.type, event.at);
+      replayed[key] = reviewCard(card, quality, event.at);
+    }
+  }
+
+  const result = { ...cards };
+  for (const [key, card] of Object.entries(replayed)) {
+    const existing = cards[key]!;
+    if (card.totalReviews !== existing.totalReviews) continue;
+    result[key] = { ...card, createdAt: existing.createdAt };
+  }
+  return result;
 }
 
 export function isDue(card: SrsCard, now = Date.now()): boolean {

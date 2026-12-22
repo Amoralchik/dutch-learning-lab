@@ -6,6 +6,7 @@ import {
   helpLevelUsed,
   isDue,
   qualityFor,
+  rebuildCards,
   reviewCard,
   scoreAnswer,
   type AttemptEvent,
@@ -57,6 +58,8 @@ export interface AppState {
   profile: Profile;
   settings: Settings;
   srs: Record<string, SrsCard>;
+  /** Scheduler rules the cards were calculated with; older cards are rebuilt on load. */
+  srsVersion: number;
   events: AttemptEvent[];
   session: SessionState | null;
   sessionsCompleted: number;
@@ -66,7 +69,11 @@ export interface AppState {
 }
 
 const STORAGE_KEY = 'dll:v1:state';
+/** Cards as they were before the one-time recalculation, kept as a safety copy. */
+const CARD_BACKUP_KEY = 'dll:v1:srs-before-v2';
 const MAX_EVENTS = 4000;
+/** 2: only reviews on or after the due date grow the interval. */
+const SRS_VERSION = 2;
 
 export const defaultSettings: Settings = {
   theme: 'system',
@@ -88,6 +95,7 @@ function defaultState(): AppState {
     profile: { name: '', level: 'A1', createdAt: Date.now() },
     settings: { ...defaultSettings },
     srs: {},
+    srsVersion: SRS_VERSION,
     events: [],
     session: null,
     sessionsCompleted: 0,
@@ -145,6 +153,23 @@ function sanitizeCards(value: unknown): Record<string, SrsCard> {
   return result;
 }
 
+/** Reads saved cards, recalculating them if an older scheduler produced them. */
+function restoreCards(saved: Partial<AppState>): Record<string, SrsCard> {
+  const cards = sanitizeCards(saved.srs);
+  if ((saved.srsVersion ?? 1) >= SRS_VERSION || !Array.isArray(saved.events)) return cards;
+  return rebuildCards(cards, saved.events);
+}
+
+function backupCards(saved: Partial<AppState>): void {
+  if ((saved.srsVersion ?? 1) >= SRS_VERSION || !saved.srs) return;
+  try {
+    if (localStorage.getItem(CARD_BACKUP_KEY)) return;
+    localStorage.setItem(CARD_BACKUP_KEY, JSON.stringify(saved.srs));
+  } catch {
+    /* no room for a copy — the answer log itself is untouched */
+  }
+}
+
 function isSettings(value: unknown): value is Settings {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Partial<Settings>;
@@ -158,6 +183,7 @@ export function loadState(): AppState {
     const parsed = JSON.parse(raw) as Partial<AppState>;
     if (!parsed || parsed.version !== 1) return defaultState();
 
+    backupCards(parsed);
     const base = defaultState();
     return {
       ...base,
@@ -165,7 +191,7 @@ export function loadState(): AppState {
       settings: isSettings(parsed.settings)
         ? { ...base.settings, ...parsed.settings }
         : base.settings,
-      srs: sanitizeCards(parsed.srs),
+      srs: restoreCards(parsed),
       events: Array.isArray(parsed.events) ? parsed.events.slice(-MAX_EVENTS) : [],
       session: parsed.session ?? null,
       sessionsCompleted:
@@ -904,7 +930,7 @@ export function importProgress(json: string): { ok: boolean; error?: string } {
       ...base,
       profile: { ...base.profile, ...(parsed.profile ?? {}) },
       settings: isSettings(parsed.settings) ? { ...base.settings, ...parsed.settings } : base.settings,
-      srs: sanitizeCards(parsed.srs),
+      srs: restoreCards(parsed),
       events: Array.isArray(parsed.events) ? parsed.events.slice(-MAX_EVENTS) : [],
       session: parsed.session ?? null,
       sessionsCompleted: parsed.sessionsCompleted ?? 0,

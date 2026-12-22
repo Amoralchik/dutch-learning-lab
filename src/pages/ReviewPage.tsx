@@ -341,7 +341,7 @@ export function ReviewPage() {
                   },
                   {
                     title: 'Intervals grow',
-                    body: 'Success: 1 day → 3 days → interval × ease. Ease moves between 1.3 and 2.8.',
+                    body: 'Success on a due card: 1 day → 3 days → interval × ease. Extra practice before then does not speed it up. Ease moves between 1.3 and 2.8.',
                   },
                   {
                     title: 'Mistakes come back tomorrow',
