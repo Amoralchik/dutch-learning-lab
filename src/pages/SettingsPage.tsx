@@ -24,7 +24,8 @@ import {
   useAppState,
   type ThemeMode,
 } from '../lib/store';
-import { dayKey, formatDuration } from '../lib/utils';
+import { dayKey, formatDuration, formatShortDate } from '../lib/utils';
+import { downloadBackup } from '../lib/backup';
 import { speakDutch } from '../lib/audio';
 import { dailyActivity, currentStreak, totals } from '../lib/stats';
 import {
@@ -55,16 +56,6 @@ export function SettingsPage() {
 
   const backup = exportProgress();
   const storageKb = Math.max(1, Math.round(new Blob([backup]).size / 1024));
-
-  const download = () => {
-    const blob = new Blob([backup], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `dutch-learning-lab-${dayKey()}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
@@ -389,7 +380,7 @@ export function SettingsPage() {
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={download}>
+          <Button variant="secondary" onClick={downloadBackup}>
             <Download className="h-4 w-4" /> Export backup
           </Button>
           <Button variant="secondary" onClick={() => fileRef.current?.click()}>
@@ -428,6 +419,7 @@ export function SettingsPage() {
           </p>
         ) : null}
         <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
+          {state.lastBackupAt ? `Last backup: ${formatShortDate(state.lastBackupAt)}. ` : 'No backup saved yet. '}
           The app works fully offline once loaded. Export a backup before clearing browser data; there is
           no account and no server copy.
         </p>

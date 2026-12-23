@@ -129,6 +129,11 @@ function WordDetail({ word }: { word: VocabularyItem }) {
               </Button>
               <StarButton wordId={word.id} word={word.dutch} withLabel />
               <AddToListMenu wordIds={[word.id]} />
+              {word.category === 'custom' ? (
+                <Link to="/my-words" className="text-[12px] text-brand hover:underline">
+                  Edit in My words
+                </Link>
+              ) : null}
             </div>
             {error ? <p className="mt-2 text-[12px] text-warn">{error}</p> : null}
             <VoiceNotice className="mt-3" />
@@ -164,6 +169,7 @@ function WordDetail({ word }: { word: VocabularyItem }) {
 
       <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-5">
+          {word.example.nl ? (
           <Card className="p-5">
             <SectionTitle>Example</SectionTitle>
             <div className="flex items-start justify-between gap-3">
@@ -179,6 +185,7 @@ function WordDetail({ word }: { word: VocabularyItem }) {
               </p>
             ) : null}
           </Card>
+          ) : null}
 
           {word.usage ? (
             <Card className="p-5">

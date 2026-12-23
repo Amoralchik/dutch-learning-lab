@@ -15,7 +15,7 @@ import type {
   VocabularyItem,
 } from '../content/types';
 import { categoryLabel } from '../content/categories';
-import { adjectives, allVocabulary, grammarTopics, vocabularyById } from '../content';
+import { adjectives, allVocabulary, grammarTopics, vocabularyById, vocabularyVersion } from '../content';
 import {
   scenarioSeeds,
   sentenceSeeds,
@@ -24,6 +24,7 @@ import {
   verbDrillSeeds,
 } from '../content/exercises';
 import { familyQuestions } from '../content/familyTree';
+import { readingAudio, readingTexts, type ReadingText } from '../content/reading';
 import { tenseDrills } from '../content/tense';
 import { classroomDrill, patternByVerbId, perfectumSentences, type DrillPronoun } from '../content/lessons';
 import type { SrsCard } from '../lib/progress';
@@ -71,8 +72,13 @@ function explanationFor(word: VocabularyItem): InlineExplanation {
     commonMistakes: word.watchOut ? [word.watchOut] : undefined,
     similar: relatedHints(word),
     opposites: word.opposites,
-    everyday: word.example.nl,
+    everyday: word.example.nl || undefined,
   };
+}
+
+/** The learner's own words may come without an example sentence. */
+function exampleHint(word: VocabularyItem): string | undefined {
+  return word.example.nl ? [word.example.nl, word.example.en].filter(Boolean).join(' — ') : undefined;
 }
 
 function wordHints(word: VocabularyItem): HintSet {
@@ -80,7 +86,7 @@ function wordHints(word: VocabularyItem): HintSet {
     context: `This word belongs to “${categoryLabel(word.category)}”.`,
     translation: word.english,
     grammar: grammarHintFor(word),
-    example: `${word.example.nl} — ${word.example.en}`,
+    example: exampleHint(word),
     vocabulary: relatedHints(word),
   };
 }
@@ -118,20 +124,24 @@ function visualExercises(pool: VocabularyItem[]): Exercise[] {
     .filter((word) => word.lemma.split(' ').length <= 2)
     .map((word) => {
       const isVerb = word.type === 'verb';
+      // There is no picture for the learner's own words, so the English is the prompt.
+      const own = word.category === 'custom';
       return {
         id: `visual:${word.id}`,
         kind: 'visual' as const,
         level: word.level,
         topicId: word.article ? 'de-het' : undefined,
         vocabIds: [word.id],
-        prompt: isVerb
+        prompt: own
+          ? 'Type the Dutch for this word.'
+          : isVerb
           ? 'What is the person doing? Type the Dutch infinitive.'
           : word.type === 'adjective'
             ? 'Which Dutch adjective describes this?'
             : 'What do you see? Type the Dutch word.',
-        question: '',
-        questionLanguage: 'none' as const,
-        illustration: word.illustration,
+        question: own ? word.english : '',
+        questionLanguage: own ? ('en' as const) : ('none' as const),
+        illustration: own ? undefined : word.illustration,
         answer: {
           mode: 'text' as const,
           accept: acceptedForms(word),
@@ -139,7 +149,7 @@ function visualExercises(pool: VocabularyItem[]): Exercise[] {
         },
         hints: wordHints(word),
         explanation: explanationFor(word),
-        takeaway: word.example.nl,
+        takeaway: word.example.nl || undefined,
       };
     });
 }
@@ -166,18 +176,21 @@ function listeningExercises(pool: VocabularyItem[]): Exercise[] {
       context: `The word belongs to “${categoryLabel(word.category)}”.`,
       translation: word.english,
       grammar: grammarHintFor(word),
-      example: `${word.example.nl} — ${word.example.en}`,
+      example: exampleHint(word),
     },
     explanation: explanationFor(word),
   }));
 
-  const meaningItems: Exercise[] = speakable.map((word) => {
+  const withExample = (word: VocabularyItem) => Boolean(word.example.nl && word.example.en);
+  const meaningItems: Exercise[] = speakable.filter(withExample).map((word) => {
     const random = mulberry32(seedFromString(`listening:meaning:${word.id}`));
     const distractors = sample(
-      allVocabulary.filter((other) => other.id !== word.id && other.english !== word.english),
+      allVocabulary.filter(
+        (other) => other.id !== word.id && withExample(other) && other.example.en !== word.example.en,
+      ),
       3,
       random,
-    ).map((other) => other.english);
+    ).map((other) => other.example.en);
     const choice = choiceFrom(word.example.en, distractors, random, 4);
     return {
       id: `listening:meaning:${word.id}`,
@@ -229,7 +242,7 @@ function articleExercises(pool: VocabularyItem[]): Exercise[] {
           context: `A ${word.type} in the category “${categoryLabel(word.category)}”.`,
           translation: word.english,
           grammar: 'About two out of three nouns take "de". Diminutives (-je) and ge-/be-/ver- words are usually "het".',
-          example: `${word.example.nl} — ${word.example.en}`,
+          example: exampleHint(word),
         },
         explanation: {
           meaning: `${word.dutch} means “${word.english}”.`,
@@ -267,7 +280,7 @@ function pluralExercises(pool: VocabularyItem[]): Exercise[] {
           context: 'Dutch plurals end in -en or -s, and sometimes change a vowel.',
           translation: word.english,
           grammar: 'Most nouns take -en. Nouns ending in -el, -em, -en, -je or a vowel usually take -s.',
-          example: `${word.example.nl} — ${word.example.en}`,
+          example: exampleHint(word),
         },
         explanation: {
           meaning: `${word.dutch} means “${word.english}”.`,
@@ -947,9 +960,20 @@ function verbTransformExercises(pool: VocabularyItem[]): Exercise[] {
 }
 
 let transformCache: Exercise[] | null = null;
+let cachedVersion = vocabularyVersion();
+
+/** Pools are cached; the learner's own words invalidate them. */
+function refreshPools(): void {
+  if (cachedVersion === vocabularyVersion()) return;
+  cachedVersion = vocabularyVersion();
+  poolCache.clear();
+  transformCache = null;
+  allCache = null;
+}
 
 /** Per-verb futurum/perfectum rewrites; used by word lists, not by the games. */
 export function verbTransformPool(): Exercise[] {
+  refreshPools();
   transformCache ??= verbTransformExercises(allVocabulary);
   return transformCache;
 }
@@ -1001,7 +1025,9 @@ function familyExercises(): Exercise[] {
 
 function sameTokenSet(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
-  return [...a].sort().join(' ') === [...b].sort().join(' ');
+  // The first word is capitalised, so another valid order differs in case only.
+  const key = (tokens: string[]) => tokens.map((token) => token.toLowerCase()).sort().join(' ');
+  return key(a) === key(b);
 }
 
 function sentenceExercises(): Exercise[] {
@@ -1167,6 +1193,37 @@ function scenarioExercises(): Exercise[] {
   });
 }
 
+/* ----------------------------------------------------------------- reading */
+
+/** One text's questions, read or listened to. Listening hides the text itself. */
+export function passageExercises(text: ReadingText, mode: 'read' | 'listen'): Exercise[] {
+  return text.questions.map((entry, index) => {
+    const id = `passage:${mode}:${text.id}:${index + 1}`;
+    const options = shuffle(entry.options, mulberry32(seedFromString(id)));
+    return {
+      id,
+      kind: mode === 'read' ? 'reading' : 'listening',
+      level: text.level,
+      vocabIds: entry.vocabIds,
+      prompt: mode === 'read' ? 'Read the text and answer the question.' : 'Listen to the whole text and answer the question.',
+      question: entry.question,
+      questionLanguage: 'nl',
+      passageId: mode === 'read' ? text.id : undefined,
+      audio: mode === 'listen' ? { text: readingAudio(text) } : undefined,
+      answer: { mode: 'choice', options, correct: options.indexOf(entry.answer) },
+      hints: {
+        context: `${text.kind === 'dialogue' ? 'A dialogue' : 'A text'}: ${text.english}.`,
+        vocabulary: entry.vocabIds
+          .map((vocabId) => vocabularyById.get(vocabId))
+          .filter((word): word is VocabularyItem => Boolean(word))
+          .map((word) => `${word.dutch} — ${word.english}`),
+      },
+      explanation: { whyCorrect: entry.explanation, meaning: `The answer is “${entry.answer}”.` },
+      takeaway: entry.explanation,
+    };
+  });
+}
+
 /* ------------------------------------------------------------------- pools */
 
 const poolCache = new Map<ExerciseKind, Exercise[]>();
@@ -1180,13 +1237,18 @@ const builders: Record<ExerciseKind, () => Exercise[]> = {
   family: familyExercises,
   sentence: sentenceExercises,
   article: () => articleExercises(allVocabulary),
-  listening: () => listeningExercises(allVocabulary),
+  listening: () => [
+    ...listeningExercises(allVocabulary),
+    ...readingTexts.flatMap((text) => passageExercises(text, 'listen')),
+  ],
   translation: translationExercises,
   situation: situationExercises,
+  reading: () => readingTexts.flatMap((text) => passageExercises(text, 'read')),
   module: () => curriculumExercises(),
 };
 
 export function poolFor(kind: ExerciseKind): Exercise[] {
+  refreshPools();
   const cached = poolCache.get(kind);
   if (cached) return cached;
   const built = builders[kind]();
@@ -1202,6 +1264,7 @@ export function pluralPool(): Exercise[] {
 let allCache: Exercise[] | null = null;
 
 export function allExercises(): Exercise[] {
+  refreshPools();
   if (allCache) return allCache;
   const kinds = Object.keys(builders) as ExerciseKind[];
   allCache = [...kinds.flatMap((kind) => poolFor(kind)), ...pluralPool(), ...verbTransformPool()];

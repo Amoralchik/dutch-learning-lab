@@ -19,7 +19,8 @@ import { prepositionsVocabulary } from './vocabulary.prepositions';
 import { adjectivesVocabulary } from './vocabulary.adjectives';
 import { extrasVocabulary } from './vocabulary.extras';
 import { curriculumVocabulary } from './vocabulary.curriculum';
-import { grammarTopics } from './grammar';
+import { grammarTopics as coreGrammarTopics } from './grammar';
+import { moreGrammarTopics } from './grammar.more';
 import { adjectives } from './adjectives';
 
 const vocabularyGroups: VocabularyItem[][] = [
@@ -45,7 +46,7 @@ const vocabularyGroups: VocabularyItem[][] = [
 ];
 
 /** Deduplicated once at module load; duplicates would break SRS keys. */
-export const allVocabulary: VocabularyItem[] = (() => {
+const builtInVocabulary: VocabularyItem[] = (() => {
   const seen = new Set<string>();
   const result: VocabularyItem[] = [];
   for (const item of vocabularyGroups.flat()) {
@@ -56,11 +57,31 @@ export const allVocabulary: VocabularyItem[] = (() => {
   return result;
 })();
 
+/** Built-in words plus the learner's own; see setCustomVocabulary. */
+export const allVocabulary: VocabularyItem[] = [...builtInVocabulary];
+
 export const vocabularyById = new Map(allVocabulary.map((item) => [item.id, item]));
 
-export const nouns = allVocabulary.filter((item) => item.type === 'noun');
+let version = 0;
 
-export const verbs = allVocabulary.filter((item) => item.verb);
+/** Changes whenever the learner's own words change, so derived pools can be rebuilt. */
+export function vocabularyVersion(): number {
+  return version;
+}
+
+/** Replaces the learner's own words. The array and map keep their identity for importers. */
+export function setCustomVocabulary(items: VocabularyItem[]): void {
+  const builtInIds = new Set(builtInVocabulary.map((item) => item.id));
+  const own = items.filter((item) => !builtInIds.has(item.id));
+  allVocabulary.splice(0, allVocabulary.length, ...builtInVocabulary, ...own);
+  vocabularyById.clear();
+  for (const item of allVocabulary) vocabularyById.set(item.id, item);
+  version += 1;
+}
+
+export const nouns = builtInVocabulary.filter((item) => item.type === 'noun');
+
+export const verbs = builtInVocabulary.filter((item) => item.verb);
 
 export const nounsWithArticle = nouns.filter((item) => item.article);
 
@@ -70,6 +91,8 @@ export function vocabularyForCategory(category: CategoryId): VocabularyItem[] {
   return allVocabulary.filter((item) => item.category === category);
 }
 
+export const grammarTopics: GrammarTopic[] = [...coreGrammarTopics, ...moreGrammarTopics];
+
 export const grammarById = new Map(grammarTopics.map((topic) => [topic.id, topic]));
 
 export function grammarTitle(id: string | undefined): string {
@@ -77,5 +100,5 @@ export function grammarTitle(id: string | undefined): string {
   return grammarById.get(id)?.title ?? id;
 }
 
-export { grammarTopics, adjectives };
+export { adjectives };
 export type { Exercise, GrammarTopic, VocabularyItem };

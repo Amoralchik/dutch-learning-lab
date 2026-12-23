@@ -135,6 +135,9 @@ export function WordListsPage() {
           >
             <Star className="h-3.5 w-3.5" /> From starred ({state.starred.length})
           </Button>
+          <Link to="/my-words" className="ml-auto inline-flex items-center gap-1 text-brand hover:underline">
+            <Pencil className="h-3.5 w-3.5" /> Add your own words
+          </Link>
         </div>
       </Card>
 

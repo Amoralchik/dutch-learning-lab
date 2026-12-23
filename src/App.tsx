@@ -15,6 +15,10 @@ import { SessionPage } from './pages/SessionPage';
 import { CurriculumPage } from './pages/CurriculumPage';
 import { ModulePage } from './pages/ModulePage';
 import { CurriculumSourcesPage } from './pages/CurriculumSourcesPage';
+import { MyWordsPage } from './pages/MyWordsPage';
+import { ReadingPage, ReadingTextPage } from './pages/ReadingPage';
+import { SpeakingPage } from './pages/SpeakingPage';
+import { ExamPage } from './pages/ExamPage';
 import { useTheme } from './lib/useTheme';
 import { ButtonLink } from './components/ui/primitives';
 
@@ -83,6 +87,11 @@ export function App() {
           <Route path="vocabulary/:wordId" element={<WordDetailPage />} />
           <Route path="lists" element={<WordListsPage />} />
           <Route path="lists/:listId" element={<WordListDetailPage />} />
+          <Route path="my-words" element={<MyWordsPage />} />
+          <Route path="reading" element={<ReadingPage />} />
+          <Route path="reading/:textId" element={<ReadingTextPage />} />
+          <Route path="speaking" element={<SpeakingPage />} />
+          <Route path="exam" element={<ExamPage />} />
           <Route path="grammar" element={<GrammarPage />} />
           <Route path="grammar/:topicId" element={<GrammarDetailPage />} />
           <Route path="review" element={<ReviewPage />} />

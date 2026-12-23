@@ -17,7 +17,8 @@ import {
 import { allVocabulary, grammarById, grammarTopics, vocabularyById } from '../content';
 import { exerciseSets } from '../content/games';
 import { gameIcon } from '../components/games/GameIcon';
-import { dueCardCount, useAppState } from '../lib/store';
+import { dueCardCount, snoozeBackupReminder, useAppState } from '../lib/store';
+import { backupReminder, downloadBackup, SNOOZE_DAYS } from '../lib/backup';
 import {
   accuracyByKind,
   accuracyByTopic,
@@ -97,6 +98,7 @@ export function DashboardPage() {
   const gameAccuracy = useMemo(() => accuracyByKind(state.events), [state.events]);
   const weakestGame = gameAccuracy.filter((row) => row.attempts >= 3).sort((a, b) => a.firstTryAccuracy - b.firstTryAccuracy)[0];
   const mistakes = useMemo(() => topMistakes(state.events, 3), [state.events]);
+  const reminder = backupReminder(state);
   const activeSession = state.session && !state.session.finishedAt ? state.session : null;
 
   const start = (action: () => unknown, fallback: string) => {
@@ -203,6 +205,26 @@ export function DashboardPage() {
       {error ? (
         <div className="rounded-xl border border-warn/40 bg-warn-soft px-4 py-2.5 text-[13px] text-warn">
           {error}
+        </div>
+      ) : null}
+
+      {reminder ? (
+        <div
+          className="flex flex-col gap-3 border-2 border-warn bg-warn-soft p-4 sm:flex-row sm:items-center sm:justify-between"
+          data-testid="backup-reminder"
+        >
+          <p className="text-[13px] leading-relaxed text-ink">
+            <span className="font-semibold">Save a backup.</span> {reminder.unsaved} answers exist only in this
+            browser. A backup file also moves your progress to another device.
+          </p>
+          <div className="flex shrink-0 gap-2">
+            <Button size="sm" onClick={downloadBackup}>
+              Save backup
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => snoozeBackupReminder(SNOOZE_DAYS)}>
+              Remind me in a week
+            </Button>
+          </div>
         </div>
       ) : null}
 

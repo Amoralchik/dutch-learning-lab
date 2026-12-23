@@ -124,6 +124,26 @@ export function LearnPage() {
       </div>
 
       <section>
+        <SectionTitle>More ways to practise</SectionTitle>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { to: '/reading', title: 'Reading', body: 'Short texts and dialogues. Tap a word to see what it means.', cta: 'Read' },
+            { to: '/speaking', title: 'Speaking', body: 'Listen, record yourself and compare the two.', cta: 'Speak' },
+            { to: '/exam', title: 'Mock exam', body: 'Mixed skills against the clock, with a score for each skill.', cta: 'Take an exam' },
+            { to: '/my-words', title: 'My words', body: 'Add words from class and practise them in every game.', cta: 'Add words' },
+          ].map((item) => (
+            <Card key={item.to} className="flex flex-col p-4">
+              <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
+              <p className="mb-3 mt-1 text-[12.5px] leading-relaxed text-muted">{item.body}</p>
+              <ButtonLink to={item.to} size="sm" variant="secondary" className="mt-auto self-start">
+                {item.cta}
+              </ButtonLink>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section>
         <SectionTitle action={<Link to="/settings" className="text-[11px] text-brand hover:underline">Change defaults</Link>}>
           All games
         </SectionTitle>

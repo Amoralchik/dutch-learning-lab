@@ -11,6 +11,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
+  finishSession,
   nextExercise,
   openExplanationPanel,
   setSessionAssistance,
@@ -39,6 +40,11 @@ import { formatLabels, difficultyLabels } from '../engine/curriculum';
 import { PictureComparison, PrepositionScene } from '../components/curriculum/Visuals';
 import { CurriculumRuleModal } from '../components/curriculum/CurriculumRuleModal';
 import { ReviewFlag } from '../components/curriculum/SourceTag';
+import { ExamClock } from '../components/session/ExamClock';
+import { ReadingPassage } from '../components/reading/ReadingPassage';
+import { examSkillLabels } from '../engine/exam';
+import { readingById } from '../content/reading';
+import { kindLabels } from '../lib/stats';
 
 export function SessionPage() {
   const state = useAppState();
@@ -73,6 +79,12 @@ function SessionRunner({ session }: { session: SessionState }) {
   const game = gameForKind(session.kind);
   const points = useSessionPoints(session);
   const isLast = session.index === session.items.length - 1;
+  const exam = session.exam;
+
+  // An exam gives no feedback: move straight on, unless a close answer needs the learner's verdict.
+  useEffect(() => {
+    if (exam && item?.submitted && item.status !== 'review') nextExercise();
+  }, [exam, item]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -81,7 +93,7 @@ function SessionRunner({ session }: { session: SessionState }) {
   }, [session.index]);
 
   useEffect(() => {
-    if (!state.settings.soundEffects) {
+    if (!state.settings.soundEffects || exam) {
       lastStatus.current = item?.status ?? 'unanswered';
       return;
     }
@@ -91,7 +103,7 @@ function SessionRunner({ session }: { session: SessionState }) {
       if (item.status === 'incorrect') playFeedbackSound('incorrect');
       lastStatus.current = item.status;
     }
-  }, [item, state.settings.soundEffects]);
+  }, [item, state.settings.soundEffects, exam]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -157,6 +169,7 @@ function SessionRunner({ session }: { session: SessionState }) {
   const curriculumModule = meta ? moduleById.get(meta.moduleId) : undefined;
   // Curriculum rules can always be opened, before or after answering; before answering it counts as guided help.
   const explanationUnlocked = currentLevel >= 2 || item.submitted || Boolean(curriculumRule);
+  const passage = exercise.passageId ? readingById.get(exercise.passageId) : undefined;
   const correctSoFar = session.items.filter((entry) => entry.state.status === 'correct').length;
 
   return (
@@ -190,7 +203,9 @@ function SessionRunner({ session }: { session: SessionState }) {
                   key={entry.exerciseId + position}
                   className={cn(
                     'flex-1 border border-ink/25',
-                    entry.state.status === 'correct'
+                    exam && entry.state.submitted
+                      ? 'border-ink bg-ink/60'
+                      : entry.state.status === 'correct'
                       ? 'border-ink bg-acid'
                       : entry.state.status === 'incorrect'
                         ? 'border-danger bg-danger'
@@ -203,6 +218,9 @@ function SessionRunner({ session }: { session: SessionState }) {
             </div>
           </div>
 
+          {exam ? (
+            <ExamClock endsAt={exam.endsAt} onExpire={finishSession} />
+          ) : (
           <div className="flex items-center gap-2">
             <span className="hidden border-2 border-ink bg-acid px-2.5 py-1 font-mono text-[11px] font-bold text-on-acid tabular-nums sm:inline-flex">
               {points} pts
@@ -212,8 +230,10 @@ function SessionRunner({ session }: { session: SessionState }) {
               {correctSoFar}
             </span>
           </div>
+          )}
         </div>
 
+        {exam ? null : (
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2 px-4 pb-2.5">
           <span className="label-mono text-faint">Assistance</span>
           <Segmented
@@ -229,13 +249,16 @@ function SessionRunner({ session }: { session: SessionState }) {
           />
           <span className="font-mono text-[11px] text-faint">No help = 100 pts</span>
         </div>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-3xl px-4 py-5 pb-24 sm:py-7">
         <div className="rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-6 animate-rise">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              {meta && curriculumModule ? (
+              {exam ? (
+                <Badge tone="brand">{examSkillLabels[exam.skills[session.index] ?? 'grammar']}</Badge>
+              ) : meta && curriculumModule ? (
                 <>
                   <Link to={`/curriculum/${meta.moduleId}`}>
                     <Badge tone="brand">{curriculumModule.title}</Badge>
@@ -244,9 +267,9 @@ function SessionRunner({ session }: { session: SessionState }) {
                   <Badge tone="neutral">{difficultyLabels[meta.difficulty]}</Badge>
                 </>
               ) : (
-                <Badge tone="brand">{gameForKind(exercise.kind)?.title ?? game?.title ?? session.kind}</Badge>
+                <Badge tone="brand">{gameForKind(exercise.kind)?.title ?? game?.title ?? kindLabels[exercise.kind]}</Badge>
               )}
-              {curriculumRule ? (
+              {exam ? null : curriculumRule ? (
                 <Link to={`/curriculum/${curriculumRule.moduleId}#${curriculumRule.id}`}>
                   <Badge tone="blue">
                     <BookOpen className="h-3 w-3" /> {curriculumRule.title}
@@ -266,7 +289,7 @@ function SessionRunner({ session }: { session: SessionState }) {
               ) : null}
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className={cn('flex items-center gap-1', exam && 'hidden')}>
               <IconButton
                 label={
                   !explanationUnlocked
@@ -312,6 +335,12 @@ function SessionRunner({ session }: { session: SessionState }) {
                 Replay as often as you need — playing the audio does not cost points.
               </p>
               <VoiceNotice className="mt-3 text-left" />
+            </div>
+          ) : null}
+
+          {passage ? (
+            <div className="mt-4 border border-line bg-surface-2 p-4">
+              <ReadingPassage key={passage.id} text={passage} help={!exam} />
             </div>
           ) : null}
 
@@ -380,7 +409,7 @@ function SessionRunner({ session }: { session: SessionState }) {
             </p>
           ) : null}
 
-          {contextShownInQuestion(exercise) && exercise.hints.context !== exercise.question ? (
+          {!exam && contextShownInQuestion(exercise) && exercise.hints.context !== exercise.question ? (
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{exercise.hints.context}</p>
           ) : null}
 
@@ -397,17 +426,19 @@ function SessionRunner({ session }: { session: SessionState }) {
                     ? 'Place every card, then check'
                     : mode === 'tokens'
                     ? 'Build the sentence, then check'
-                    : 'Enter to check · a wrong first try earns 0 pts, but you can retry'}
+                    : exam
+                      ? 'Enter to continue · feedback comes at the end'
+                      : 'Enter to check · a wrong first try earns 0 pts, but you can retry'}
               </p>
               <Button size="lg" onClick={() => submitAnswer()} disabled={!canSubmit} data-testid="submit-answer">
-                Check answer <ArrowRight className="h-4 w-4" />
+                {exam ? 'Next' : 'Check answer'} <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           ) : null}
 
-          <HintPanel key={exercise.id} exercise={exercise} item={item} level={currentLevel} />
+          {exam ? null : <HintPanel key={exercise.id} exercise={exercise} item={item} level={currentLevel} />}
 
-          {item.submitted ? (
+          {item.submitted && (!exam || item.status === 'review') ? (
             <FeedbackPanel
               exercise={exercise}
               item={item}
@@ -428,7 +459,7 @@ function SessionRunner({ session }: { session: SessionState }) {
           <span className="inline-flex items-center gap-1">
             <Sparkles className="h-3 w-3" /> {session.items.length - session.index - 1} left
           </span>
-          <span>{assistanceMeta(currentLevel).description.split('.')[0]}.</span>
+          <span>{exam ? 'Unanswered questions count as wrong.' : `${assistanceMeta(currentLevel).description.split('.')[0]}.`}</span>
         </div>
       </main>
 
