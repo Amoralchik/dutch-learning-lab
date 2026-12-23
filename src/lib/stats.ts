@@ -101,6 +101,7 @@ export const kindLabels: Record<ExerciseKind, string> = {
   listening: 'Listening Challenge',
   translation: 'Translation Challenge',
   situation: 'Situation Simulator',
+  reading: 'Reading',
   module: 'Curriculum modules',
 };
 

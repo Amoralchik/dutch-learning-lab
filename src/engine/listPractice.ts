@@ -1,4 +1,5 @@
 import type { Exercise } from '../content/types';
+import { vocabularyVersion } from '../content';
 import { allExercises } from './exercises';
 import { mulberry32, shuffle } from '../lib/utils';
 
@@ -24,7 +25,7 @@ export const listPracticeTypes: ListPracticeType[] = [
   {
     id: 'meaning',
     title: 'Meaning',
-    description: 'See the picture, type the Dutch word.',
+    description: 'See the picture or the English, type the Dutch word.',
     appliesTo: 'all words',
     matches: idStarts('visual:'),
   },
@@ -107,9 +108,11 @@ export function practiceTypeById(id: string): ListPracticeType | undefined {
 }
 
 let byWord: Map<string, Exercise[]> | null = null;
+let byWordVersion = -1;
 
 function exercisesLinkedTo(wordId: string): Exercise[] {
-  if (!byWord) {
+  if (!byWord || byWordVersion !== vocabularyVersion()) {
+    byWordVersion = vocabularyVersion();
     byWord = new Map();
     for (const exercise of allExercises()) {
       for (const id of exercise.vocabIds) {

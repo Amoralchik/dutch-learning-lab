@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AssistanceLevel, CEFRLevel, Exercise } from '../content/types';
+import { setCustomVocabulary } from '../content';
+import { sanitizeCustomWords, toVocabularyItem, type CustomWord, type CustomWordDraft } from './customWords';
 import {
   assistanceLevels,
   createCard,
@@ -66,6 +68,12 @@ export interface AppState {
   /** Vocabulary ids the learner starred for extra practice. */
   starred: string[];
   wordLists: WordList[];
+  /** Words the learner added; they join the built-in vocabulary everywhere. */
+  customWords: CustomWord[];
+  /** When the last backup file was saved. */
+  lastBackupAt?: number;
+  /** The backup reminder stays hidden until then. */
+  backupSnoozedUntil?: number;
 }
 
 const STORAGE_KEY = 'dll:v1:state';
@@ -101,6 +109,7 @@ function defaultState(): AppState {
     sessionsCompleted: 0,
     starred: [],
     wordLists: [],
+    customWords: [],
   };
 }
 
@@ -198,6 +207,9 @@ export function loadState(): AppState {
         typeof parsed.sessionsCompleted === 'number' ? parsed.sessionsCompleted : 0,
       starred: sanitizeStarred(parsed.starred),
       wordLists: sanitizeWordLists(parsed.wordLists),
+      customWords: sanitizeCustomWords(parsed.customWords),
+      lastBackupAt: typeof parsed.lastBackupAt === 'number' ? parsed.lastBackupAt : undefined,
+      backupSnoozedUntil: typeof parsed.backupSnoozedUntil === 'number' ? parsed.backupSnoozedUntil : undefined,
     };
   } catch {
     return defaultState();
@@ -236,6 +248,7 @@ if (typeof window !== 'undefined') {
 /* ------------------------------------------------------------------ store */
 
 let state: AppState = loadState();
+setCustomVocabulary(state.customWords.map(toVocabularyItem));
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -254,6 +267,7 @@ export function subscribe(listener: () => void): () => void {
 function setState(updater: (current: AppState) => AppState): void {
   const next = updater(state);
   if (next === state) return;
+  if (next.customWords !== state.customWords) setCustomVocabulary(next.customWords.map(toVocabularyItem));
   state = next;
   persist(state);
   emit();
@@ -345,6 +359,41 @@ export function setListLastPractice(listId: string, practice: string): void {
   patchList(listId, (list) => ({ ...list, lastPractice: practice }));
 }
 
+/* --------------------------------------------------------------- own words */
+
+/** Adds words and returns their ids, in the same order. */
+export function addCustomWords(drafts: CustomWordDraft[]): string[] {
+  const words = drafts.map((draft): CustomWord => ({ ...draft, id: uid('own'), createdAt: Date.now() }));
+  if (words.length) setState((current) => ({ ...current, customWords: [...current.customWords, ...words] }));
+  return words.map((word) => word.id);
+}
+
+export function updateCustomWord(id: string, draft: CustomWordDraft): void {
+  setState((current) => ({
+    ...current,
+    customWords: current.customWords.map((word) =>
+      word.id === id ? { ...draft, id, createdAt: word.createdAt } : word,
+    ),
+  }));
+}
+
+/** Removes the word with its review card, star and list entries. The answer log is kept. */
+export function deleteCustomWord(id: string): void {
+  setState((current) => {
+    const srs = { ...current.srs };
+    delete srs[id];
+    return {
+      ...current,
+      srs,
+      customWords: current.customWords.filter((word) => word.id !== id),
+      starred: current.starred.filter((entry) => entry !== id),
+      wordLists: current.wordLists.map((list) =>
+        list.wordIds.includes(id) ? { ...list, wordIds: list.wordIds.filter((entry) => entry !== id) } : list,
+      ),
+    };
+  });
+}
+
 export function clearSession(): void {
   setState((current) => ({ ...current, session: null }));
 }
@@ -376,6 +425,8 @@ export interface StartSessionInput {
   kind: string;
   exercises: Exercise[];
   assistance: AssistanceLevel;
+  /** Makes the session a timed exam; the clock starts now. */
+  exam?: { durationMs: number; skills: NonNullable<SessionState['exam']>['skills'] };
 }
 
 export function startSession(input: StartSessionInput): SessionState {
@@ -392,6 +443,7 @@ export function startSession(input: StartSessionInput): SessionState {
     })),
     index: 0,
     assistance: input.assistance,
+    exam: input.exam ? { ...input.exam, endsAt: createdAt + input.exam.durationMs } : undefined,
   };
   setState((current) => ({ ...current, session }));
   return session;
@@ -885,6 +937,18 @@ export function nextExercise(): void {
   });
 }
 
+/** Ends the session where it is, e.g. when the exam clock runs out. */
+export function finishSession(): void {
+  setState((current) => {
+    if (!current.session || current.session.finishedAt) return current;
+    return {
+      ...current,
+      sessionsCompleted: current.sessionsCompleted + 1,
+      session: { ...current.session, finishedAt: Date.now() },
+    };
+  });
+}
+
 export function goToExercise(index: number): void {
   setState((current) => {
     const session = current.session;
@@ -904,6 +968,7 @@ export function restartSession(): void {
         ...session,
         index: 0,
         finishedAt: undefined,
+        exam: session.exam ? { ...session.exam, endsAt: now + session.exam.durationMs } : undefined,
         items: session.items.map((entry) => ({
           ...entry,
           state: { ...emptyItemState(now), assistance: session.assistance },
@@ -914,6 +979,14 @@ export function restartSession(): void {
 }
 
 /* ------------------------------------------------------------------ backup */
+
+export function markBackup(): void {
+  setState((current) => ({ ...current, lastBackupAt: Date.now(), backupSnoozedUntil: undefined }));
+}
+
+export function snoozeBackupReminder(days: number): void {
+  setState((current) => ({ ...current, backupSnoozedUntil: Date.now() + days * 86_400_000 }));
+}
 
 export function exportProgress(): string {
   return JSON.stringify(state, null, 2);
@@ -936,6 +1009,9 @@ export function importProgress(json: string): { ok: boolean; error?: string } {
       sessionsCompleted: parsed.sessionsCompleted ?? 0,
       starred: sanitizeStarred(parsed.starred),
       wordLists: sanitizeWordLists(parsed.wordLists),
+      customWords: sanitizeCustomWords(parsed.customWords),
+      lastBackupAt: typeof parsed.lastBackupAt === 'number' ? parsed.lastBackupAt : undefined,
+      backupSnoozedUntil: typeof parsed.backupSnoozedUntil === 'number' ? parsed.backupSnoozedUntil : undefined,
     }));
     return { ok: true };
   } catch {

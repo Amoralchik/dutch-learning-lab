@@ -83,6 +83,14 @@ export interface SessionState {
   index: number;
   assistance: AssistanceLevel;
   finishedAt?: number;
+  /** Present on timed exams: no help, no feedback until the end. */
+  exam?: {
+    durationMs: number;
+    /** Absolute, so a refresh or leaving the page does not stop the clock. */
+    endsAt: number;
+    /** Skill of each exercise, by position. */
+    skills: Array<'reading' | 'listening' | 'vocabulary' | 'grammar' | 'writing'>;
+  };
 }
 
 /* ---------------------------------------------------------------- scoring */

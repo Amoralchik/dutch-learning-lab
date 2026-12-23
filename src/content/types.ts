@@ -17,7 +17,9 @@ export type CategoryId =
   | 'feelings'
   | 'adjectives'
   | 'verbs'
-  | 'prepositions';
+  | 'prepositions'
+  /** Words the learner added; never used by built-in content. */
+  | 'custom';
 
 export type WordType =
   | 'noun'
@@ -169,6 +171,7 @@ export type ExerciseKind =
   | 'listening'
   | 'translation'
   | 'situation'
+  | 'reading'
   | 'module';
 
 export type AssistanceLevel = 0 | 1 | 2 | 3;
@@ -272,6 +275,8 @@ export interface Exercise {
   answer: AnswerSpec;
   hints: HintSet;
   explanation: InlineExplanation;
+  /** Reading text this question belongs to; the session shows it above the question. */
+  passageId?: string;
   /** Extra context shown after answering. */
   takeaway?: string;
   /** Two pictures shown side by side (picture comparison exercises). */

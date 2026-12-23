@@ -1,4 +1,6 @@
 import type { Exercise } from '../content/types';
+import { readingById } from '../content/reading';
+import { buildExam, type ExamFormat } from '../engine/exam';
 import { grammarById } from '../content';
 import { exerciseSets } from '../content/games';
 import {
@@ -8,6 +10,7 @@ import {
   classroomDrillExercises,
   gamePool,
   grammarPool,
+  passageExercises,
 } from '../engine/exercises';
 import { getState, setListLastPractice, startSession } from './store';
 import { outstandingMistakeIds } from './stats';
@@ -115,6 +118,24 @@ export function launchListSession(
   const session = beginSession(`${list.name} · ${label}`, 'list', exercises);
   if (session) setListLastPractice(listId, practice);
   return session;
+}
+
+export function launchReadingSession(textId: string, mode: 'read' | 'listen'): SessionState | null {
+  const text = readingById.get(textId);
+  if (!text) return null;
+  return beginSession(text.title, mode === 'read' ? 'reading' : 'listening', passageExercises(text, mode));
+}
+
+export function launchExam(format: ExamFormat): SessionState | null {
+  const { exercises, skills } = buildExam(format, state().profile.level);
+  if (!exercises.length) return null;
+  return startSession({
+    title: format.title,
+    kind: 'exam',
+    exercises,
+    assistance: 0,
+    exam: { durationMs: format.minutes * 60_000, skills },
+  });
 }
 
 export function launchClassroomDrill(): SessionState | null {

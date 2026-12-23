@@ -132,8 +132,18 @@ export const categories: CategoryMeta[] = [
   },
 ];
 
+/** Kept out of `categories`: it is only shown once the learner has added words. */
+export const customCategory: CategoryMeta = {
+  id: 'custom',
+  label: 'My words',
+  dutch: 'Mijn woorden',
+  description: 'Words you added yourself.',
+  glyph: '✏️',
+  palette: 7,
+};
+
 export const categoryById = new Map<CategoryId, CategoryMeta>(
-  categories.map((category) => [category.id, category]),
+  [...categories, customCategory].map((category) => [category.id, category]),
 );
 
 export const categoryLabel = (id: CategoryId): string =>

@@ -3,6 +3,12 @@
  * playable exercises, so adding content never touches UI components.
  */
 import type { CEFRLevel, Illustration } from './types';
+import {
+  moreScenarioSeeds,
+  moreSentenceSeeds,
+  moreSituationSeeds,
+  moreTranslationSeeds,
+} from './exercises.more';
 
 export interface TranslationSeed {
   id: string;
@@ -335,6 +341,7 @@ export const translationSeeds: TranslationSeed[] = [
     explanation:
       '"Kunnen" becomes "kun" before "je/jij" in inversion. "Kunt u" is the formal option. The object can be "mij" (stressed) or "me" (unstressed).',
   },
+  ...moreTranslationSeeds,
 ];
 
 /* -------------------------------------------------------------- situations */
@@ -553,6 +560,7 @@ export const situationSeeds: SituationSeed[] = [
     vocabIds: ['hoofd', 'pijn', 'gisteren'],
     glyph: '🩺',
   },
+  ...moreSituationSeeds,
 ];
 
 /* ---------------------------------------------------------------- sentences */
@@ -744,6 +752,7 @@ export const sentenceSeeds: SentenceSeed[] = [
     note: 'Regular past participle: ge + stem + t (maken → gemaakt).',
     vocabIds: ['maken'],
   },
+  ...moreSentenceSeeds,
 ];
 
 /* ---------------------------------------------------------------- scenarios */
@@ -903,6 +912,7 @@ export const scenarioSeeds: ScenarioSeed[] = [
     explanation:
       '"Terugkomen" = to come back: "Ik kom om zes uur terug." "Terug" means back, so the prefix tells you the direction.',
   },
+  ...moreScenarioSeeds,
 ];
 
 /* --------------------------------------------------------------- verb drills */

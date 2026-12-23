@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, CheckSquare, Play, Search, SlidersHorizontal, Square, Star, X } from 'lucide-react';
 import type { CategoryId } from '../content/types';
 import { allVocabulary, vocabularyById } from '../content';
-import { categories, categoryLabel } from '../content/categories';
+import { categories, categoryLabel, customCategory } from '../content/categories';
 import { useAppState } from '../lib/store';
 import { masteryMeta, masteryOf, masteryOrder, type MasteryStatus } from '../lib/progress';
 import { cn } from '../lib/utils';
@@ -26,7 +26,7 @@ export function VocabularyPage() {
   const [status, setStatus] = useState<StatusFilter>('all');
   const [level, setLevel] = useState<LevelFilter>('all');
   const [category, setCategory] = useState<CategoryId | 'all'>(
-    categories.some((entry) => entry.id === initialCategory) ? initialCategory : 'all',
+    [...categories, customCategory].some((entry) => entry.id === initialCategory) ? initialCategory : 'all',
   );
   const [showFilters, setShowFilters] = useState(false);
   const categoryRowRef = useRef<HTMLDivElement>(null);
@@ -219,7 +219,7 @@ export function VocabularyPage() {
         >
           All · {allVocabulary.length}
         </button>
-        {categories.map((entry) => (
+        {(counts.get('custom') ? [...categories, customCategory] : categories).map((entry) => (
           <button
             key={entry.id}
             type="button"

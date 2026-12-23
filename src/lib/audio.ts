@@ -41,15 +41,19 @@ export function speakDutch(text: string, options: SpeakOptions = {}): boolean {
   if (!isSpeechSupported() || !text.trim()) return false;
   try {
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
     const voice = pickDutchVoice();
-    if (voice) utterance.voice = voice;
-    utterance.lang = voice?.lang ?? 'nl-NL';
-    utterance.rate = options.rate ?? 0.95;
-    utterance.pitch = 1;
-    if (options.onEnd) utterance.onend = () => options.onEnd?.();
-    if (options.onError) utterance.onerror = () => options.onError?.();
-    window.speechSynthesis.speak(utterance);
+    // Long texts are queued line by line: some browsers cut off a single long utterance.
+    const lines = text.split('\n').filter((line) => line.trim());
+    lines.forEach((line, index) => {
+      const utterance = new SpeechSynthesisUtterance(line);
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice?.lang ?? 'nl-NL';
+      utterance.rate = options.rate ?? 0.95;
+      utterance.pitch = 1;
+      if (options.onEnd && index === lines.length - 1) utterance.onend = () => options.onEnd?.();
+      if (options.onError) utterance.onerror = () => options.onError?.();
+      window.speechSynthesis.speak(utterance);
+    });
     return true;
   } catch {
     options.onError?.();
